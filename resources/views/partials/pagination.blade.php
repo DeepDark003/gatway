@@ -1,9 +1,9 @@
 @if ($paginator->hasPages())
-    <nav class="pagination" aria-label="Pagination">
+    <nav class="pagination" aria-label="{{ __('Page navigation') }}">
         @if ($paginator->onFirstPage())
-            <span class="page disabled">‹ Prev</span>
+            <span class="page disabled">‹ {{ __('Prev') }}</span>
         @else
-            <a class="page" href="{{ $paginator->previousPageUrl() }}" rel="prev">‹ Prev</a>
+            <a class="page" href="{{ $paginator->previousPageUrl() }}" rel="prev">‹ {{ __('Prev') }}</a>
         @endif
 
         @foreach ($elements as $element)
@@ -23,11 +23,11 @@
         @endforeach
 
         @if ($paginator->hasMorePages())
-            <a class="page" href="{{ $paginator->nextPageUrl() }}" rel="next">Next ›</a>
+            <a class="page" href="{{ $paginator->nextPageUrl() }}" rel="next">{{ __('Next') }} ›</a>
         @else
-            <span class="page disabled">Next ›</span>
+            <span class="page disabled">{{ __('Next') }} ›</span>
         @endif
 
-        <span class="muted">{{ $paginator->total() }} total</span>
+        <span class="muted">{{ __(':count total', ['count' => $paginator->total()]) }}</span>
     </nav>
 @endif

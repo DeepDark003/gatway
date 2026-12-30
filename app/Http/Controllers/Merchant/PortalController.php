@@ -203,7 +203,7 @@ class PortalController extends Controller
             $first = $merchant->payments()->min('created_at');
             $start = $first ? Carbon::parse($first, config('app.timezone'))->setTimezone($tz)->startOfMonth() : $now->copy()->startOfMonth();
             $start = $start->max($now->copy()->startOfMonth()->subMonthsNoOverflow(23));
-            [$unit, $step, $fmt, $short, $long] = ['month', 'addMonthNoOverflow', 'Y-m', "M 'y", 'F Y'];
+            [$unit, $step, $fmt, $short, $long] = ['month', 'addMonthNoOverflow', 'Y-m', __("M 'y"), __('F Y')];
         } else {
             [$unit, $start] = match ($period) {
                 '7d' => ['day', $now->copy()->subDays(6)->startOfDay()],
@@ -211,8 +211,8 @@ class PortalController extends Controller
                 default => ['hour', $now->copy()->startOfDay()],
             };
             [$step, $fmt, $short, $long] = $unit === 'hour'
-                ? ['addHour', 'Y-m-d H', 'g A', 'd M, g A']
-                : ['addDay', 'Y-m-d', 'j M', 'D, j M'];
+                ? ['addHour', 'Y-m-d H', __('g A'), __('d M, g A')]
+                : ['addDay', 'Y-m-d', __('j M'), __('D, j M')];
         }
 
         // Today always spans the whole day (hours still to come stay empty),
@@ -221,7 +221,7 @@ class PortalController extends Controller
         $buckets = [];
         for ($t = $start->copy(); $t->lte($end); $t = $t->{$step}()) {
             $buckets[$t->format($fmt)] = [
-                'key' => $t->format($fmt), 'short' => $t->format($short), 'long' => $t->format($long),
+                'key' => $t->format($fmt), 'short' => $t->translatedFormat($short), 'long' => $t->translatedFormat($long),
                 'orders' => 0, 'paid' => 0, 'volume' => 0.0, 'rate' => null, 'future' => $t->gt($now),
             ];
         }
@@ -318,7 +318,7 @@ class PortalController extends Controller
             'account_name' => ['nullable', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0'],
             'note' => ['nullable', 'string', 'max:255'],
-        ], ['account_number.regex' => 'Enter a valid mobile number, e.g. 03001234567.']);
+        ], ['account_number.regex' => __('Enter a valid mobile number, e.g. 03001234567.')]);
 
         $digits = preg_replace('/\D/', '', $data['account_number']);
         $data['account_number'] = strlen($digits) === 10 ? '0'.$digits : $digits;
@@ -326,7 +326,7 @@ class PortalController extends Controller
         try {
             $payout = $payouts->request($merchant, $data);
         } catch (GatewayException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', $this->payoutError($e));
         }
 
         Audit::log('merchant.payout_requested', null, [], [
@@ -335,7 +335,7 @@ class PortalController extends Controller
         ], byAdmin: false);
 
         return redirect()->route('merchant.payouts')
-            ->with('success', "Withdrawal request {$payout->payout_ref} for PKR ".number_format((float) $payout->amount, 2).' submitted. The amount is on hold until an admin pays it.');
+            ->with('success', __('Withdrawal request :ref for PKR :amount submitted. The amount is on hold until an admin pays it.', ['ref' => $payout->payout_ref, 'amount' => number_format((float) $payout->amount, 2)]));
     }
 
     public function revealSecret(Request $request): RedirectResponse
@@ -351,7 +351,7 @@ class PortalController extends Controller
     public function rotateSecret(Request $request): RedirectResponse
     {
         $merchant = $this->merchant($request);
-        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Tick the box to confirm the old secret should stop working.']);
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => __('Tick the box to confirm the old secret should stop working.')]);
         $this->confirmPassword($request, $merchant);
 
         $secret = $merchant->rotateSecret();
@@ -361,7 +361,7 @@ class PortalController extends Controller
 
         return redirect()->to(route('merchant.dashboard').'#credentials')
             ->with('revealed_secret', $secret)
-            ->with('success', 'New API secret created. The old one stopped working; update your website now.');
+            ->with('success', __('New API secret created. The old one stopped working; update your website now.'));
     }
 
     public function testForm(Request $request, PayInTester $tester): View
@@ -396,7 +396,7 @@ class PortalController extends Controller
 
         if (! $client->botUsername()) {
             return redirect()->to(route('merchant.dashboard').'#telegram')
-                ->with('error', 'Telegram is not set up yet. Please ask the gateway admin.');
+                ->with('error', __('Telegram is not set up yet. Please ask the gateway admin.'));
         }
 
         $token = $links->createToken($merchant);
@@ -413,7 +413,7 @@ class PortalController extends Controller
         Audit::log('merchant.telegram_disconnected', $merchant, byAdmin: false);
 
         return redirect()->to(route('merchant.dashboard').'#telegram')
-            ->with('success', 'Telegram disconnected. You will no longer receive notifications there.');
+            ->with('success', __('Telegram disconnected. You will no longer receive notifications there.'));
     }
 
     /**
@@ -437,10 +437,10 @@ class PortalController extends Controller
 
         $url = $data['cb_url'] ?? $merchant->callback_url;
         if (! $url) {
-            return $back->with('error', 'Enter a callback URL (or ask the admin to set your default one).');
+            return $back->with('error', __('Enter a callback URL (or ask the admin to set your default one).'));
         }
         if (! UrlGuard::isAllowed($url)) {
-            return $back->with('error', 'The callback URL must be a public http(s) address.');
+            return $back->with('error', __('The callback URL must be a public http(s) address.'));
         }
 
         $event = $data['cb_event'];
@@ -562,10 +562,10 @@ class PortalController extends Controller
         $back = redirect()->route('merchant.payments.show', $payment->payment_id);
 
         if ($payment->isPending()) {
-            return $back->with('error', 'This payment is still pending; the callback is sent when it completes.');
+            return $back->with('error', __('This payment is still pending; the callback is sent when it completes.'));
         }
         if (! $dispatcher->callbackUrl($payment)) {
-            return $back->with('error', 'No callback URL is set for this payment.');
+            return $back->with('error', __('No callback URL is set for this payment.'));
         }
 
         SendPaymentCallback::dispatchSync($payment->id);
@@ -588,7 +588,7 @@ class PortalController extends Controller
         $payment = $merchant->payments()->where('payment_id', $paymentId)->firstOrFail();
         $data = $request->validate([
             'callback_url' => ['nullable', 'url:http,https', 'max:255', UrlGuard::rule()],
-        ], ['callback_url.url' => 'Enter a full http(s) address, like https://your-site.com/payments/callback.']);
+        ], ['callback_url.url' => __('Enter a full http(s) address, like https://your-site.com/payments/callback.')]);
         $old = $payment->callback_url;
         $new = $data['callback_url'] ?? null;
 
@@ -603,9 +603,9 @@ class PortalController extends Controller
 
         return redirect()->route('merchant.payments.show', $payment->payment_id)
             ->with('success', match (true) {
-                $new !== null => 'Callback URL saved.',
-                (bool) $merchant->callback_url => 'Callback URL cleared; your account default is used.',
-                default => 'Callback URL cleared; your account has no default, so no callback is sent.',
+                $new !== null => __('Callback URL saved.'),
+                (bool) $merchant->callback_url => __('Callback URL cleared; your account default is used.'),
+                default => __('Callback URL cleared; your account has no default, so no callback is sent.'),
             });
     }
 
@@ -627,7 +627,7 @@ class PortalController extends Controller
         ]);
 
         if (! Hash::check($data['current_password'], $merchant->password)) {
-            throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
+            throw ValidationException::withMessages(['current_password' => __('The current password is incorrect.')]);
         }
 
         $merchant->password = $data['password'];
@@ -637,7 +637,7 @@ class PortalController extends Controller
 
         Audit::log('merchant.portal_password_changed', $merchant, byAdmin: false);
 
-        return redirect()->route('merchant.account')->with('success', 'Password changed. Other devices were signed out.');
+        return redirect()->route('merchant.account')->with('success', __('Password changed. Other devices were signed out.'));
     }
 
     /**
@@ -706,10 +706,10 @@ class PortalController extends Controller
         // order with the (possibly many) payment lines streamed from the DB.
         $payoutLines = collect();
         foreach ($merchant->payouts()->whereBetween('created_at', [$start, $end])->get() as $po) {
-            $payoutLines->push(['at' => $po->created_at, 'type' => 'Withdrawal requested', 'ref' => $po->payout_ref, 'amount' => -(float) $po->amount]);
+            $payoutLines->push(['at' => $po->created_at, 'type' => __('Withdrawal requested'), 'ref' => $po->payout_ref, 'amount' => -(float) $po->amount]);
         }
         foreach ($merchant->payouts()->where('status', 'rejected')->whereBetween('processed_at', [$start, $end])->get() as $po) {
-            $payoutLines->push(['at' => $po->processed_at, 'type' => 'Withdrawal returned', 'ref' => $po->payout_ref, 'amount' => (float) $po->amount]);
+            $payoutLines->push(['at' => $po->processed_at, 'type' => __('Withdrawal returned'), 'ref' => $po->payout_ref, 'amount' => (float) $po->amount]);
         }
         $payoutLines = $payoutLines->sortBy(fn ($l) => $l['at']->getTimestamp())->values();
 
@@ -741,7 +741,7 @@ class PortalController extends Controller
                 while ($i < $payoutLines->count() && $payoutLines[$i]['at']->lte($p->paid_at)) {
                     $write($payoutLines[$i++]);
                 }
-                $write(['at' => $p->paid_at, 'type' => 'Payment received', 'ref' => $p->payment_id, 'order' => $p->order_id, 'amount' => (float) $p->net_amount]);
+                $write(['at' => $p->paid_at, 'type' => __('Payment received'), 'ref' => $p->payment_id, 'order' => $p->order_id, 'amount' => (float) $p->net_amount]);
             }
             while ($i < $payoutLines->count()) {
                 $write($payoutLines[$i++]);
@@ -768,7 +768,7 @@ class PortalController extends Controller
         $months = [];
         $m = now('Asia/Karachi')->startOfMonth();
         for ($i = 0; $i < 12; $i++) {
-            $months[$m->format('Y-m')] = $m->format('F Y');
+            $months[$m->format('Y-m')] = $m->translatedFormat(__('F Y'));
             $m = $m->subMonthNoOverflow();
         }
 
@@ -796,26 +796,55 @@ class PortalController extends Controller
     {
         $note = null;
         $label = match ($event->event) {
-            'created' => 'Payment created',
-            'checkout_viewed' => 'Customer opened the checkout',
-            'payer_number_entered' => 'Customer entered the pay-from number',
+            'created' => __('Payment created'),
+            'checkout_viewed' => __('Customer opened the checkout'),
+            'payer_number_entered' => __('Customer entered the pay-from number'),
             'status_changed' => match ($event->to_status) {
-                'paid' => 'Payment received',
-                'expired' => 'QR expired',
-                'failed' => $event->from_status === 'paid' ? 'Payment reversed (money not received)' : 'Marked as failed',
-                'cancelled' => 'Cancelled',
-                default => 'Status changed',
+                'paid' => __('Payment received'),
+                'expired' => __('QR expired'),
+                'failed' => $event->from_status === 'paid' ? __('Payment reversed (money not received)') : __('Marked as failed'),
+                'cancelled' => __('Cancelled'),
+                default => __('Status changed'),
             },
+            'amount_adjusted' => __('Amount changed by the gateway admin'),
             default => ucfirst(str_replace('_', ' ', $event->event)),
         };
 
-        if ($event->event === 'payer_number_entered') {
+        if ($event->event === 'amount_adjusted') {
+            $d = $event->data ?? [];
+            $note = __('Amount :old → :new · fee :old_fee → :new_fee · net :old_net → :new_net', [
+                'old' => $d['old_amount'] ?? '?', 'new' => $d['new_amount'] ?? '?',
+                'old_fee' => $d['old_fee'] ?? '?', 'new_fee' => $d['new_fee'] ?? '?',
+                'old_net' => $d['old_net'] ?? '?', 'new_net' => $d['new_net'] ?? '?',
+            ]).(! empty($d['reason']) ? ' · '.$d['reason'] : '');
+        } elseif ($event->event === 'payer_number_entered') {
             $note = $event->data['phone'] ?? null;
         } elseif ($event->event === 'status_changed') {
-            $note = $this->actorLabel($event->actor).(! empty($event->data['late']) ? ' · late payment' : '');
+            $note = $this->actorLabel($event->actor).(! empty($event->data['late']) ? ' · '.__('late payment') : '');
         }
 
         return ['label' => $label, 'note' => $note, 'from' => $event->from_status, 'to' => $event->to_status, 'at' => $event->created_at];
+    }
+
+    /** A payout refusal in the portal's language (the API keeps the English message). */
+    private function payoutError(GatewayException $e): string
+    {
+        $settings = app(Settings::class);
+
+        return match ($e->errorCode) {
+            'payout_disabled' => __('Pay-Out is currently disabled.'),
+            'merchant_disabled' => __('This merchant account is disabled.'),
+            'invalid_method' => __('Unsupported payout method.'),
+            'amount_out_of_range' => __('Amount must be between :min and :max PKR.', [
+                'min' => (float) $settings->get('payout.min_amount'),
+                'max' => (float) $settings->get('payout.max_amount'),
+            ]),
+            'insufficient_balance' => __('Amount is more than your available balance.'),
+            'daily_limit_exceeded' => __('This withdrawal would pass the daily limit of :limit PKR.', [
+                'limit' => number_format((float) $settings->get('payout.daily_limit'), 2),
+            ]),
+            default => __($e->getMessage()),
+        };
     }
 
     /** Who acted, in merchant-friendly words (never an internal admin id). */
@@ -823,10 +852,10 @@ class PortalController extends Controller
     {
         return match (true) {
             $actor === null => '—',
-            $actor === 'sms' => 'Automatic (SMS)',
-            $actor === 'api' => 'Verifier API',
-            $actor === 'system' => 'Automatic',
-            str_starts_with($actor, 'admin') => 'Gateway admin',
+            $actor === 'sms' => __('Automatic (SMS)'),
+            $actor === 'api' => __('Verifier API'),
+            $actor === 'system' => __('Automatic'),
+            str_starts_with($actor, 'admin') => __('Gateway admin'),
             default => ucfirst($actor),
         };
     }
@@ -847,7 +876,7 @@ class PortalController extends Controller
         $request->validate(['password' => ['required', 'string']]);
 
         if (! Hash::check($request->input('password'), $merchant->password)) {
-            throw ValidationException::withMessages(['password' => 'The portal password is incorrect.']);
+            throw ValidationException::withMessages(['password' => __('The portal password is incorrect.')]);
         }
     }
 }

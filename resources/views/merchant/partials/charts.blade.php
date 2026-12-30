@@ -75,15 +75,15 @@
 
 @if ($chart['orders'] === 0)
     <div class="card" style="margin-top: 1.4rem">
-        <div class="card-body"><p class="muted mb-0">No payments in {{ strtolower($periodLabel) }} yet, so there is nothing to chart. Try a longer period above.</p></div>
+        <div class="card-body"><p class="muted mb-0">{{ __('No payments in :period yet, so there is nothing to chart. Try a longer period above.', ['period' => mb_strtolower(__($periodLabel))]) }}</p></div>
     </div>
 @else
     <div class="mc-pair">
         <div class="card">
             <div class="card-head">
                 <div>
-                    <h2>Paid volume</h2>
-                    <div class="mc-sub">PKR {{ number_format($chart['volume'], 2) }} · {{ $periodLabel }}</div>
+                    <h2>{{ __('Paid volume') }}</h2>
+                    <div class="mc-sub">PKR {{ number_format($chart['volume'], 2) }} · {{ __($periodLabel) }}</div>
                 </div>
             </div>
             <div class="card-body">
@@ -100,8 +100,8 @@
                                 @endif
                                 <button type="button" class="mc-col"
                                         data-tip-value="PKR {{ number_format($x['volume'], 2) }}"
-                                        data-tip-label="{{ $x['long'] }} · {{ $x['paid'] }} paid of {{ $x['orders'] }}"
-                                        aria-label="{{ $x['long'] }}: PKR {{ number_format($x['volume'], 2) }}, {{ $x['paid'] }} paid of {{ $x['orders'] }} orders">
+                                        data-tip-label="{{ $x['long'] }} · {{ __(':paid paid of :orders', ['paid' => $x['paid'], 'orders' => $x['orders']]) }}"
+                                        aria-label="{{ $x['long'] }}: PKR {{ number_format($x['volume'], 2) }}, {{ __(':paid paid of :orders', ['paid' => $x['paid'], 'orders' => $x['orders']]) }}">
                                     <span class="mc-bar" style="height: {{ round($x['volume'] / $chart['top'] * 100, 3) }}%"></span>
                                 </button>
                             @endforeach
@@ -118,8 +118,8 @@
         <div class="card">
             <div class="card-head">
                 <div>
-                    <h2>Success rate</h2>
-                    <div class="mc-sub">{{ $overall }}% overall · {{ number_format($chart['paid']) }} of {{ number_format($chart['orders']) }} paid · {{ $periodLabel }}</div>
+                    <h2>{{ __('Success rate') }}</h2>
+                    <div class="mc-sub">{{ __(':rate% overall', ['rate' => $overall]) }} · {{ __(':paid paid of :orders', ['paid' => number_format($chart['paid']), 'orders' => number_format($chart['orders'])]) }} · {{ __($periodLabel) }}</div>
                 </div>
             </div>
             <div class="card-body">
@@ -144,9 +144,9 @@
                                 @endif
                                 <button type="button" class="mc-col"
                                         data-y="{{ $x['rate'] ?? '' }}"
-                                        data-tip-value="{{ $x['rate'] === null ? 'No orders' : $x['rate'].'%' }}"
-                                        data-tip-label="{{ $x['long'] }}{{ $x['orders'] ? ' · '.$x['paid'].' of '.$x['orders'].' paid' : '' }}"
-                                        aria-label="{{ $x['long'] }}: {{ $x['rate'] === null ? 'no orders' : $x['rate'].'% success, '.$x['paid'].' of '.$x['orders'].' paid' }}"></button>
+                                        data-tip-value="{{ $x['rate'] === null ? __('No orders') : $x['rate'].'%' }}"
+                                        data-tip-label="{{ $x['long'] }}{{ $x['orders'] ? ' · '.__(':paid paid of :orders', ['paid' => $x['paid'], 'orders' => $x['orders']]) : '' }}"
+                                        aria-label="{{ $x['long'] }}: {{ $x['rate'] === null ? __('No orders') : __(':rate% success', ['rate' => $x['rate']]).', '.__(':paid paid of :orders', ['paid' => $x['paid'], 'orders' => $x['orders']]) }}"></button>
                             @endforeach
                         </div>
                         <div class="mc-tip" hidden><strong></strong><span></span></div>
@@ -160,11 +160,11 @@
     </div>
 
     <details class="mc-table">
-        <summary>Show as table</summary>
+        <summary>{{ __('Show as table') }}</summary>
         <div class="card" style="margin-top: .6rem">
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>{{ ['hour' => 'Hour', 'day' => 'Day', 'month' => 'Month'][$chart['unit']] }}</th><th class="num">Orders</th><th class="num">Paid</th><th class="num">Success</th><th class="num">Paid volume (PKR)</th></tr></thead>
+                    <thead><tr><th>{{ __(['hour' => 'Hour', 'day' => 'Day', 'month' => 'Month'][$chart['unit']]) }}</th><th class="num">{{ __('Orders') }}</th><th class="num">{{ __('Paid') }}</th><th class="num">{{ __('Success') }}</th><th class="num">{{ __('Paid volume (PKR)') }}</th></tr></thead>
                     <tbody>
                     @foreach ($b as $x)
                         @continue($x['future'])

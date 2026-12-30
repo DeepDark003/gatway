@@ -15,6 +15,7 @@ use App\Support\UrlGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -69,6 +70,79 @@ class TransactionController extends Controller
         return back()->with('success', $from === PaymentStatus::Failed
             ? 'Rejected payment approved and marked as paid. PKR '.number_format($payment->net_amount, 2).' added to the merchant balance.'
             : 'Payment approved and marked as paid. The merchant is being notified.');
+    }
+
+    /**
+     * Correct the amount and/or fee of an approved (paid) payment, e.g. a tax
+     * that should have been charged. Net = amount − fee, and the merchant
+     * balance follows automatically (it is the sum of paid nets). No callback
+     * is sent; the change is kept in the payment's log and the audit log.
+     */
+    public function adjustAmount(Request $request, Payment $payment): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:99999999'],
+            'fee' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'lte:amount'],
+            'reason' => ['required', 'string', 'max:255'],
+        ], [
+            'fee.lte' => 'The fee cannot be more than the amount.',
+            'reason.required' => 'Write why the amount is being changed (the merchant sees this).',
+        ]);
+
+        $amount = round((float) $data['amount'], 2);
+        $fee = round((float) $data['fee'], 2);
+        $net = round($amount - $fee, 2);
+        $money = static fn (float $v): string => number_format($v, 2, '.', '');
+
+        $old = DB::transaction(function () use ($payment, $amount, $fee, $net, $money) {
+            $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->first();
+
+            if ($locked->status !== PaymentStatus::Paid) {
+                return null;
+            }
+
+            $old = ['amount' => (float) $locked->amount, 'fee' => (float) $locked->fee_amount, 'net' => (float) $locked->net_amount];
+
+            $locked->forceFill([
+                'amount' => $money($amount),
+                'fee_amount' => $money($fee),
+                'net_amount' => $money($net),
+            ])->save();
+
+            return $old;
+        });
+
+        if ($old === null) {
+            return back()->with('error', 'Only an approved (paid) payment can have its amount changed.');
+        }
+
+        if ($old['amount'] === $amount && $old['fee'] === $fee) {
+            return back()->with('success', 'Nothing changed: the amount and fee are the same as before.');
+        }
+
+        $change = [
+            'old_amount' => $money($old['amount']), 'new_amount' => $money($amount),
+            'old_fee' => $money($old['fee']), 'new_fee' => $money($fee),
+            'old_net' => $money($old['net']), 'new_net' => $money($net),
+            'reason' => $data['reason'],
+        ];
+
+        $this->payments->log($payment, 'amount_adjusted', null, null, 'admin:'.$request->user()->id, $change, $request->ip());
+        Audit::log('payment.amount_adjusted', $payment,
+            ['amount' => $change['old_amount'], 'fee_amount' => $change['old_fee'], 'net_amount' => $change['old_net']],
+            ['amount' => $change['new_amount'], 'fee_amount' => $change['new_fee'], 'net_amount' => $change['new_net'], 'reason' => $data['reason']]);
+
+        $diff = round($net - $old['net'], 2);
+        $payment->refresh();
+
+        return back()->with('success', sprintf(
+            'Amount updated: PKR %s → %s, fee %s → %s, net %s → %s. Merchant balance %s PKR %s (available now PKR %s). No callback was sent.',
+            number_format($old['amount'], 2), number_format($amount, 2),
+            number_format($old['fee'], 2), number_format($fee, 2),
+            number_format($old['net'], 2), number_format($net, 2),
+            $diff >= 0 ? '+' : '−', number_format(abs($diff), 2),
+            number_format($payment->merchant->availableBalance(), 2),
+        ));
     }
 
     /**

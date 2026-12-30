@@ -131,6 +131,65 @@
                         @endif
                     </div>
                 </div>
+
+                @if ($status === 'paid')
+                    <div class="card" id="adjust-amount">
+                        <div class="card-head"><h2>Change amount (after approval)</h2></div>
+                        <div class="card-body">
+                            <p class="muted mt-0">Correct the amount or fee of this approved payment, e.g. a tax that was not added. Net = amount − fee; the merchant's balance changes by the difference in net.</p>
+                            <form method="POST" action="{{ route('admin.transactions.amount', $payment) }}" data-adjust
+                                  data-confirm="Change the amount of {{ $payment->transaction_id }}? The merchant balance will change by the difference in net.">
+                                @csrf
+                                <div class="grid grid-2">
+                                    <div class="form-row">
+                                        <label for="adj_amount">Amount (PKR)</label>
+                                        <input id="adj_amount" type="number" name="amount" step="0.01" min="0.01" required
+                                               value="{{ old('amount', number_format((float) $payment->amount, 2, '.', '')) }}">
+                                        @error('amount')<div class="field-error">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="form-row">
+                                        <label for="adj_fee">Fee / tax (PKR)</label>
+                                        <input id="adj_fee" type="number" name="fee" step="0.01" min="0" required
+                                               value="{{ old('fee', number_format((float) $payment->fee_amount, 2, '.', '')) }}">
+                                        @error('fee')<div class="field-error">{{ $message }}</div>@enderror
+                                    </div>
+                                </div>
+                                <p class="hint mt-0">
+                                    Net to merchant: <strong>PKR <span data-adjust-net>{{ number_format($payment->net_amount, 2) }}</span></strong>
+                                    (now PKR {{ number_format($payment->net_amount, 2) }}) ·
+                                    balance change: <strong><span data-adjust-diff>0.00</span></strong>
+                                </p>
+                                <div class="form-row">
+                                    <label for="adj_reason">Reason (required, the merchant sees it)</label>
+                                    <input id="adj_reason" type="text" name="reason" maxlength="255" required value="{{ old('reason') }}"
+                                           placeholder="e.g. 2% withholding tax was not deducted">
+                                    @error('reason')<div class="field-error">{{ $message }}</div>@enderror
+                                </div>
+                                <button type="submit" class="btn btn--primary">Save new amount</button>
+                                <p class="hint">No callback is sent to the merchant's website. Use "Resend callback" above if their site should get the new amount.</p>
+                            </form>
+                            <script>
+                                (function () {
+                                    var form = document.querySelector('[data-adjust]');
+                                    if (!form) { return; }
+                                    var oldNet = {{ (float) $payment->net_amount }};
+                                    var amount = form.querySelector('[name=amount]');
+                                    var fee = form.querySelector('[name=fee]');
+                                    var fmt = function (v) { return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+                                    var update = function () {
+                                        var net = Math.round(((parseFloat(amount.value) || 0) - (parseFloat(fee.value) || 0)) * 100) / 100;
+                                        var diff = Math.round((net - oldNet) * 100) / 100;
+                                        form.querySelector('[data-adjust-net]').textContent = fmt(net);
+                                        form.querySelector('[data-adjust-diff]').textContent = (diff >= 0 ? '+' : '−') + 'PKR ' + fmt(Math.abs(diff));
+                                    };
+                                    amount.addEventListener('input', update);
+                                    fee.addEventListener('input', update);
+                                    update();
+                                })();
+                            </script>
+                        </div>
+                    </div>
+                @endif
             @endif
 
             <div class="card">

@@ -46,7 +46,7 @@ Route::middleware('throttle:checkout')->group(function () {
 
 Route::post('/p/{code}', [PaymentLinkController::class, 'pay'])->middleware('throttle:paylink')->name('paylink.pay');
 
-Route::prefix('merchant')->name('merchant.')->group(function () {
+Route::prefix('merchant')->name('merchant.')->middleware('merchant.locale')->group(function () {
     Route::middleware('guest:merchant')->group(function () {
         Route::get('login', [MerchantAuthController::class, 'showLogin'])->name('login');
         Route::post('login', [MerchantAuthController::class, 'login'])->middleware('throttle:merchant-login')->name('login.attempt');
@@ -128,6 +128,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('transactions/{payment}', [TransactionController::class, 'show'])->middleware('perm:transactions.view')->name('transactions.show');
         Route::post('transactions/{payment}/paid', [TransactionController::class, 'markPaid'])->middleware('perm:transactions.manage')->name('transactions.paid');
         Route::post('transactions/{payment}/failed', [TransactionController::class, 'markFailed'])->middleware('perm:transactions.manage')->name('transactions.failed');
+        Route::post('transactions/{payment}/amount', [TransactionController::class, 'adjustAmount'])->middleware('perm:transactions.manage')->name('transactions.amount');
         Route::post('transactions/{payment}/callback', [TransactionController::class, 'resendCallback'])->middleware('perm:callbacks.resend')->name('transactions.callback');
         Route::put('transactions/{payment}/callback-url', [TransactionController::class, 'updateCallbackUrl'])->middleware('perm:callbacks.resend')->name('transactions.callback-url');
 

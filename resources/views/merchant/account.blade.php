@@ -1,50 +1,50 @@
 @extends('layouts.merchant')
 
-@section('title', 'Account & security')
+@section('title', __('Account & security'))
 
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Account &amp; security</h1>
-            <p>Your portal login.</p>
+            <h1>{{ __('Account & security') }}</h1>
+            <p>{{ __('Your portal login.') }}</p>
         </div>
     </div>
 
     <div class="grid grid-2">
         <div class="card">
-            <div class="card-head"><h2>Account</h2></div>
+            <div class="card-head"><h2>{{ __('Account') }}</h2></div>
             <div class="card-body">
                 <dl class="kv">
-                    <dt>Merchant</dt><dd>{{ $merchant->name }}</dd>
-                    <dt>Merchant ID</dt><dd class="mono">{{ $merchant->merchant_code }}</dd>
-                    <dt>Username</dt><dd class="mono">{{ $merchant->username }}</dd>
-                    <dt>Last sign-in</dt><dd>{{ $merchant->last_login_at?->timezone('Asia/Karachi')->format('d M Y, h:i A') ?? '—' }}</dd>
+                    <dt>{{ __('Merchant') }}</dt><dd>{{ $merchant->name }}</dd>
+                    <dt>{{ __('Merchant ID') }}</dt><dd class="mono">{{ $merchant->merchant_code }}</dd>
+                    <dt>{{ __('Username') }}</dt><dd class="mono">{{ $merchant->username }}</dd>
+                    <dt>{{ __('Last sign-in') }}</dt><dd>{{ $merchant->last_login_at?->timezone('Asia/Karachi')->translatedFormat(__('d M Y, h:i A')) ?? '—' }}</dd>
                 </dl>
-                <p class="hint">To change your business name, callback URL or allowed IPs, contact the gateway admin.</p>
+                <p class="hint">{{ __('To change your business name, callback URL or allowed IPs, contact the gateway admin.') }}</p>
             </div>
         </div>
 
         <div class="card">
-            <div class="card-head"><h2>Change password</h2></div>
+            <div class="card-head"><h2>{{ __('Change password') }}</h2></div>
             <div class="card-body">
                 <form method="POST" action="{{ route('merchant.account.password') }}">
                     @csrf
                     @method('PUT')
                     <div class="form-row">
-                        <label for="current_password">Current password</label>
+                        <label for="current_password">{{ __('Current password') }}</label>
                         <input id="current_password" type="password" name="current_password" required autocomplete="current-password">
                     </div>
                     <div class="form-row">
-                        <label for="password">New password</label>
+                        <label for="password">{{ __('New password') }}</label>
                         <input id="password" type="password" name="password" required autocomplete="new-password">
-                        <div class="hint">At least 10 characters with letters and numbers.</div>
+                        <div class="hint">{{ __('At least 10 characters with letters and numbers.') }}</div>
                     </div>
                     <div class="form-row">
-                        <label for="password_confirmation">Confirm new password</label>
+                        <label for="password_confirmation">{{ __('Confirm new password') }}</label>
                         <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password">
                     </div>
-                    <p class="hint mt-0">Every other device signed in to this portal is signed out.</p>
-                    <button type="submit" class="btn btn--primary">Change password</button>
+                    <p class="hint mt-0">{{ __('Every other device signed in to this portal is signed out.') }}</p>
+                    <button type="submit" class="btn btn--primary">{{ __('Change password') }}</button>
                 </form>
             </div>
         </div>
