@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Merchant;
+use App\Models\TelegramChat;
 use App\Support\Audit;
 use App\Telegram\CommandRouter;
 use App\Telegram\TelegramClient;
 use App\Telegram\TelegramConfig;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 /**
  * Telegram bot configuration (Settings → Telegram). The admin sets the bot
@@ -19,6 +22,22 @@ use Illuminate\Http\Request;
 class TelegramController extends Controller
 {
     public function __construct(private readonly TelegramConfig $config) {}
+
+    /**
+     * Step-by-step guide: set up the bot, connect staff and onboard merchants,
+     * with the live setup status and every merchant's connection state.
+     */
+    public function guide(): View
+    {
+        return view('admin.telegram.guide', [
+            'configured' => $this->config->configured(),
+            'botUsername' => $this->config->botUsername(),
+            'webhookSet' => $this->config->webhookSecret() !== '',
+            'merchants' => Merchant::query()->orderByDesc('is_active')->orderBy('name')
+                ->get(['id', 'name', 'merchant_code', 'is_active', 'portal_enabled', 'telegram_chat_id', 'telegram_chat_type', 'telegram_username', 'telegram_linked_at']),
+            'chats' => TelegramChat::query()->orderByDesc('last_seen_at')->get(),
+        ]);
+    }
 
     public function save(Request $request): RedirectResponse
     {

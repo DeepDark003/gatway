@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ __('Admin login') }} · {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=30">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=31">
     @include('partials.theme-head')
 </head>
 <body>

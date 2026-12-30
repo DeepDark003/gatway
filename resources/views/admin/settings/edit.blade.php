@@ -55,6 +55,7 @@
                     $tgSecretSet = $tg->webhookSecret() !== '';
                 @endphp
                 <h2>{{ __('Telegram bot') }}</h2>
+                <div class="alert alert--info">{{ __('New to this? Follow the') }} <a href="{{ route('admin.telegram.guide') }}">{{ __('step-by-step Telegram bot guide') }} →</a></div>
                 <p class="muted">
                     {{ __('Merchants and staff connect their Telegram to get payment, callback, withdrawal and channel-maintenance alerts, and to check balance / transactions with commands (') }}<code>/balance</code>, <code>/txns</code>, <code>/health</code>, <code>/channels</code>{{ __('). Create a bot with') }} <code>@@BotFather</code>{{ __(', paste its token below, then register the webhook. The token is stored encrypted and never shown again.') }}
                 </p>

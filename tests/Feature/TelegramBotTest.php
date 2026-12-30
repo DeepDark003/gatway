@@ -398,4 +398,34 @@ class TelegramBotTest extends TestCase
 
         $this->assertNull($merchant->fresh()->telegram_chat_id);
     }
+
+    public function test_admin_guide_shows_setup_status_and_each_merchants_connection(): void
+    {
+        [$linked] = $this->makeMerchant(['name' => 'Linked Shop']);
+        app(LinkService::class)->bind($linked, '-100777', 'supergroup', null);
+        $this->makeMerchant(['name' => 'Waiting Shop']);
+        TelegramChat::query()->create(['chat_id' => '-100777', 'type' => 'supergroup', 'title' => 'Linked Shop Alerts', 'last_seen_at' => now()]);
+
+        $this->actingAs($this->makeAdmin())
+            ->get(route('admin.telegram.guide'))
+            ->assertOk()
+            ->assertSee('Telegram bot guide')
+            ->assertSee('@PKPayTestBot')
+            ->assertSee('1 / 2')
+            ->assertSee('Linked Shop Alerts')
+            ->assertSeeInOrder(['Linked Shop', 'Connected', 'Waiting Shop', 'Not connected'])
+            ->assertSee('连接 Telegram');
+
+        $this->actingAs($this->makeAdmin())
+            ->get(route('admin.settings.edit', 'telegram'))
+            ->assertOk()
+            ->assertSee(route('admin.telegram.guide'));
+    }
+
+    public function test_staff_without_settings_permission_cannot_open_the_guide(): void
+    {
+        $viewer = \App\Models\User::factory()->create(['is_active' => true, 'role' => 'manager', 'permissions' => ['transactions.view']]);
+
+        $this->actingAs($viewer)->get(route('admin.telegram.guide'))->assertForbidden();
+    }
 }

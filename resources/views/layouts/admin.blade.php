@@ -9,7 +9,7 @@
     $pageTitle = __(html_entity_decode(trim($__env->yieldContent('title', 'Admin')), ENT_QUOTES));
 @endphp
     <title>{{ $pageTitle }} · {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=30">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=31">
     @include('partials.theme-head')
 </head>
 <body>
@@ -54,6 +54,8 @@
             $settingsItem('fees', 'Fees', 'percent'),
             $settingsItem('api', 'API', 'code'),
             $settingsItem('verification', 'Verification', 'shield'),
+            $settingsItem('telegram', 'Telegram', 'send'),
+            $item('admin.telegram.guide', 'Telegram bot guide', 'book', 'admin.telegram.guide', 'settings.manage'),
         ]],
         [__('Logs'), 'list', [
             $item('admin.logs.events', 'Transaction Logs', 'list', 'admin.logs.events', 'logs.view'),

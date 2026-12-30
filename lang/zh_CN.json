@@ -1190,5 +1190,8 @@
     "Merchant city": "商户城市",
     "Staff pay for the month: salary + commission on their downline’s paid volume.": "员工当月薪酬：工资 + 按其下级成交额计算的佣金。",
     "Your pay for the month: salary + commission on your merchants’ paid volume.": "您的当月薪酬：工资 + 按您名下商户成交额计算的佣金。",
-    "Finance": "交易管理"
+    "Finance": "交易管理",
+    "Telegram bot guide": "Telegram 机器人指南",
+    "New to this? Follow the": "第一次配置？请按照",
+    "step-by-step Telegram bot guide": "Telegram 机器人分步指南"
 }
