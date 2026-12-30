@@ -49,4 +49,33 @@
             </div>
         </div>
     </div>
+
+    <div class="card" id="telegram">
+        <div class="card-head"><h2>{{ __('Telegram notifications') }}</h2></div>
+        <div class="card-body">
+            @if ($merchant->isTelegramLinked())
+                <p class="mt-0">{{ __('Connected') }} ✅ @if ($merchant->telegram_username)<span class="mono">@{{ $merchant->telegram_username }}</span>@endif · {{ __('since') }} {{ $merchant->telegram_linked_at?->timezone('Asia/Karachi')->translatedFormat(__('d M Y, H:i')) }}</p>
+                <p class="muted">{{ __('You receive payment, callback and withdrawal alerts there, and can send') }} <span class="mono">/balance</span>, <span class="mono">/txns</span>, <span class="mono">/health</span>, <span class="mono">/channels</span>.</p>
+                <form method="POST" action="{{ route('merchant.telegram.disconnect') }}" onsubmit="return confirm(@js(__('Disconnect Telegram? You will stop receiving notifications there.')))">
+                    @csrf
+                    <button type="submit" class="btn btn--danger">{{ __('Disconnect Telegram') }}</button>
+                </form>
+            @else
+                <p class="muted mt-0">{{ __('Connect Telegram to get payment / callback / withdrawal alerts and to check your balance and transactions with simple commands — no login needed.') }}</p>
+                @if (session('telegram_link'))
+                    <div class="alert alert--info">
+                        <strong>{{ __('Open this link in Telegram to finish connecting.') }}</strong> {{ __('It is valid for 15 minutes.') }}
+                        <div style="margin-top:.6rem"><a href="{{ session('telegram_link') }}" target="_blank" rel="noopener" class="btn btn--primary">{{ __('Open Telegram') }} →</a></div>
+                        <div class="mono" style="margin-top:.6rem; word-break:break-all">{{ session('telegram_link') }}</div>
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('merchant.telegram.connect') }}">
+                        @csrf
+                        <button type="submit" class="btn btn--primary">{{ __('Connect Telegram') }}</button>
+                    </form>
+                @endif
+            @endif
+        </div>
+    </div>
+
 @endsection

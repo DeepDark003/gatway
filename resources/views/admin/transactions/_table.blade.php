@@ -2,12 +2,12 @@
     <table>
         <thead>
         <tr>
-            <th>Payment</th>
-            <th>Order</th>
-            @unless ($hideMerchant ?? false)<th>Merchant</th>@endunless
-            <th class="num">Amount</th>
-            <th>Status</th>
-            <th>Created</th>
+            <th>{{ __('Payment') }}</th>
+            <th>{{ __('Order') }}</th>
+            @unless ($hideMerchant ?? false)<th>{{ __('Merchant') }}</th>@endunless
+            <th class="num">{{ __('Amount') }}</th>
+            <th>{{ __('Status') }}</th>
+            <th>{{ __('Created') }}</th>
         </tr>
         </thead>
         <tbody>
@@ -20,11 +20,11 @@
                 <td class="mono">{{ $payment->order_id }}</td>
                 @unless ($hideMerchant ?? false)<td>{{ $payment->merchant?->name }}</td>@endunless
                 <td class="num">{{ $payment->currency }} {{ number_format($payment->amount, 2) }}</td>
-                <td><span class="badge badge--{{ $payment->status->value }}">{{ $payment->status->label() }}</span></td>
-                <td class="nowrap">{{ $payment->created_at->format('d M, H:i:s') }}</td>
+                <td><span class="badge badge--{{ $payment->status->value }}">{{ __($payment->status->label()) }}</span></td>
+                <td class="nowrap">{{ $payment->created_at->format('m-d H:i:s') }}</td>
             </tr>
         @empty
-            <tr><td colspan="6" class="empty">No transactions yet.</td></tr>
+            <tr><td colspan="6" class="empty">{{ __('No transactions yet.') }}</td></tr>
         @endforelse
         </tbody>
     </table>

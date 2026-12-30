@@ -48,7 +48,7 @@
 @endphp
 
 <style>
-    .mc-pair { display: grid; grid-template-columns: 1fr; gap: 1.4rem; margin-top: 1.4rem; }
+    .mc-pair { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
     @media (min-width: 900px) { .mc-pair { grid-template-columns: 1fr 1fr; } }
     .mc-pair .card { margin: 0; }
     .mc-sub { color: var(--muted); font-size: .8rem; margin-top: .15rem; }
@@ -59,8 +59,8 @@
     .mc-cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
     .mc-col { flex: 1; height: 100%; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: none; cursor: default; }
     .mc-col:focus-visible { outline: 2px solid var(--primary-ring); outline-offset: 1px; border-radius: 4px; }
-    .mc-bar { display: block; width: min(24px, 100%); background: var(--primary); border-radius: 4px 4px 0 0; }
-    .mc-col:hover .mc-bar, .mc-col:focus-visible .mc-bar { background: #6366f1; }
+    .mc-bar { display: block; width: min(24px, 100%); background: var(--primary); border-radius: 2px 2px 0 0; }
+    .mc-col:hover .mc-bar, .mc-col:focus-visible .mc-bar { background: var(--primary-hover); }
     .mc-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     .mc-dot { position: absolute; width: 8px; height: 8px; margin: 0 0 -4px -4px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
     .mc-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-strong); pointer-events: none; }
@@ -74,7 +74,7 @@
 </style>
 
 @if ($chart['orders'] === 0)
-    <div class="card" style="margin-top: 1.4rem">
+    <div class="card" style="margin-top: 16px">
         <div class="card-body"><p class="muted mb-0">{{ __('No payments in :period yet, so there is nothing to chart. Try a longer period above.', ['period' => mb_strtolower(__($periodLabel))]) }}</p></div>
     </div>
 @else

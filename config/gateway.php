@@ -23,9 +23,13 @@ return [
 
     'currency' => env('GATEWAY_CURRENCY', 'PKR'),
 
-    // Language of the merchant portal (login page included). zh_CN = Simplified
-    // Chinese, en = English. The admin panel and checkout stay in English.
+    // Language of the merchant portal and the admin console (login pages
+    // included). zh_CN = Simplified Chinese, en = English. The merchant
+    // portal defaults to Chinese, the admin console to English (every admin
+    // string is translated too, so ADMIN_LOCALE=zh_CN switches it). Checkout
+    // and the API docs stay in English.
     'merchant_locale' => env('MERCHANT_LOCALE', 'zh_CN'),
+    'admin_locale' => env('ADMIN_LOCALE', 'en'),
 
     // random | round_robin | priority. Random for now: every new payment
     // picks one of the active accounts at random.

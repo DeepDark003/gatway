@@ -5,62 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ __('Merchant login') }} · {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=10">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=30">
+    @include('partials.theme-head')
 </head>
-<body class="auth-body">
-<div class="auth-split">
-    <section class="auth-brand">
-        <div class="brand"><span class="brand-mark">QR</span> {{ config('app.name') }}</div>
+<body>
+@include('partials.theme-toggle', ['float' => true])
+<div class="login-page">
+    <div class="login-head">
+        <div class="logo"><i>Z</i>{{ config('app.name') }}</div>
+        <p>{{ __('Accept Raast QR payments on your website.') }}</p>
+    </div>
 
-        <div>
-            <h1>{{ __('Accept Raast QR payments on your website.') }}</h1>
-            <p>{{ __('Sign in to your merchant account to get your Merchant ID and API keys, check your integration and test a payment with a live QR.') }}</p>
-            <ul class="auth-points">
-                <li><x-icon name="qr" /> {{ __('Dynamic QR with the exact amount, valid for :minutes minutes', ['minutes' => (int) round(app(\App\Support\Settings::class)->get('payin.expiry_seconds') / 60)]) }}</li>
-                <li><x-icon name="shield" /> {{ __('Signed API requests and signed callbacks') }}</li>
-                <li><x-icon name="zap" /> {{ __('Test Pay-In from your portal in one click') }}</li>
-            </ul>
-        </div>
+    <div class="login-box">
+        <div class="login-tabs"><span>{{ __('Merchant login') }}</span></div>
+        <p class="lead">{{ __('Enter your merchant details to sign in to your account.') }}</p>
 
-        <div class="auth-foot">© {{ date('Y') }} {{ config('app.name') }} · {{ __('Payments via Raast, easypaisa, JazzCash and banks') }}</div>
-    </section>
+        @if ($errors->any())
+            <div class="alert alert--danger">{{ $errors->first() }}</div>
+        @endif
 
-    <section class="auth-panel">
-        <div class="auth-card">
-            <div class="brand"><span class="brand-mark">QR</span> {{ config('app.name') }}</div>
-
-            <h2>{{ __('Merchant login') }}</h2>
-            <p class="lead">{{ __('Enter your merchant details to sign in to your account.') }}</p>
-
-            @if ($errors->any())
-                <div class="alert alert--danger">{{ $errors->first() }}</div>
-            @endif
-
-            <form method="POST" action="{{ route('merchant.login.attempt') }}">
-                @csrf
-                <div class="form-row">
-                    <label for="username">{{ __('Merchant username') }}</label>
-                    <div class="input-icon">
-                        <x-icon name="store" :size="16" />
-                        <input id="username" type="text" name="username" value="{{ old('username') }}" required autofocus autocomplete="username" placeholder="{{ __('e.g. demostore') }}">
-                    </div>
+        <form method="POST" action="{{ route('merchant.login.attempt') }}">
+            @csrf
+            <div class="form-row">
+                <label for="username" class="sr-only">{{ __('Merchant username') }}</label>
+                <div class="input-icon">
+                    <x-icon name="store" :size="16" />
+                    <input id="username" type="text" name="username" value="{{ old('username') }}" required autofocus autocomplete="username" placeholder="{{ __('Merchant username') }}">
                 </div>
-                <div class="form-row">
-                    <label for="password">{{ __('Password') }}</label>
-                    <div class="input-icon">
-                        <x-icon name="lock" :size="16" />
-                        <input id="password" type="password" name="password" required autocomplete="current-password" placeholder="{{ __('Your portal password') }}">
-                    </div>
-                </div>
-                <button type="submit" class="btn btn--primary btn--block">{{ __('Sign in to merchant portal') }}</button>
-            </form>
-
-            <div class="auth-help">
-                {{ __('No merchant account yet? Contact the gateway admin to get your username and password.') }}
-                {{ __('Integration guide:') }} <a href="{{ route('docs') }}">{{ __('API documentation') }}</a>.
             </div>
+            <div class="form-row">
+                <label for="password" class="sr-only">{{ __('Password') }}</label>
+                <div class="input-icon input-icon--toggle">
+                    <x-icon name="lock" :size="16" />
+                    <input id="password" type="password" name="password" required autocomplete="current-password" placeholder="{{ __('Your portal password') }}">
+                    <button type="button" class="pw-toggle" data-pw-toggle="password" aria-controls="password" aria-pressed="false" aria-label="{{ __('Show password') }}" title="{{ __('Show password') }}">
+                        <x-icon name="eye" :size="18" class="pw-toggle__show" />
+                        <x-icon name="eye-off" :size="18" class="pw-toggle__hide" />
+                    </button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn--primary btn--block">{{ __('Sign in') }}</button>
+        </form>
+
+        <div class="login-help">
+            {{ __('No merchant account yet? Contact the gateway admin to get your username and password.') }}
+            <a href="{{ route('docs') }}">{{ __('API documentation') }}</a>
         </div>
-    </section>
+    </div>
+
+    <div class="login-foot">© {{ date('Y') }} {{ config('app.name') }}<span>|</span>{{ __('Payments via Raast, easypaisa, JazzCash and banks') }}</div>
 </div>
+@include('partials.pw-toggle-script')
 </body>
 </html>

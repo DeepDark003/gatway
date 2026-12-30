@@ -9,17 +9,17 @@
     ])
     <div class="page-head">
         <div>
-            <h1>Staff activity</h1>
-            <p>When each staff member signed in or out, from which IP and device, which pages they opened and what they did. Only you (Super Admin) can see this. Kept for {{ $keepDays }} days.</p>
+            <h1>{{ __('Staff activity') }}</h1>
+            <p>{{ __('When each staff member signed in or out, from which IP and device, which pages they opened and what they did. Only you (Super Admin) can see this. Kept for') }} {{ __(':days days.', ['days' => $keepDays]) }}</p>
         </div>
     </div>
 
     @if ($team)
         <div class="card">
-            <div class="card-head"><h2>Team today</h2></div>
+            <div class="card-head"><h2>{{ __('Team today') }}</h2></div>
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>Staff</th><th>Last sign-in</th><th>Last seen</th><th class="text-right">Pages</th><th class="text-right">Actions</th><th class="text-right">Blocked / failed</th><th></th></tr></thead>
+                    <thead><tr><th>{{ __('Staff') }}</th><th>{{ __('Last sign-in') }}</th><th>{{ __('Last seen') }}</th><th class="text-right">{{ __('Pages') }}</th><th class="text-right">{{ __('Actions') }}</th><th class="text-right">{{ __('Blocked / failed') }}</th><th></th></tr></thead>
                     <tbody>
                     @foreach ($team as $row)
                         @php($u = $row['user'])
@@ -27,21 +27,21 @@
                         <tr>
                             <td>
                                 <strong>{{ $u->name }}</strong>
-                                <div class="muted">{{ $u->roleLabel() }}@unless ($u->is_active) · Disabled @endunless</div>
+                                <div class="muted">{{ __($u->roleLabel()) }}@unless ($u->is_active) {{ __('· Disabled') }} @endunless</div>
                             </td>
                             <td class="nowrap">
                                 @if ($row['last_login'])
-                                    {{ $row['last_login']->created_at->format('d M, H:i') }}
+                                    {{ $row['last_login']->created_at->format('m-d H:i') }}
                                     <div class="muted mono">{{ $row['last_login']->ip }}@if ($row['last_login']->device()) · {{ $row['last_login']->device() }}@endif</div>
                                 @else
-                                    <span class="muted">Never</span>
+                                    <span class="muted">{{ __('Never') }}</span>
                                 @endif
                             </td>
                             <td class="nowrap">{{ $row['last_seen']?->diffForHumans() ?? '—' }}</td>
                             <td class="text-right">{{ $t['page'] ?? 0 }}</td>
                             <td class="text-right">{{ $t['action'] ?? 0 }}</td>
                             <td class="text-right">{{ ($t['denied'] ?? 0) + ($t['login_failed'] ?? 0) }}</td>
-                            <td class="text-right"><a href="{{ route('admin.staff-activity.index', ['user_id' => $u->id]) }}" class="btn btn--sm">View all</a></td>
+                            <td class="text-right"><a href="{{ route('admin.staff-activity.index', ['user_id' => $u->id]) }}" class="btn btn--sm">{{ __('View all') }}</a></td>
                         </tr>
                     @endforeach
                     </tbody>
@@ -54,37 +54,37 @@
         <div class="card-body">
             <form method="GET" class="filters">
                 <div class="form-row">
-                    <label for="user_id">Staff</label>
+                    <label for="user_id">{{ __('Staff') }}</label>
                     <select id="user_id" name="user_id">
-                        <option value="">Everyone</option>
+                        <option value="">{{ __('Everyone') }}</option>
                         @foreach ($staff as $s)
-                            <option value="{{ $s->id }}" @selected((string) request('user_id') === (string) $s->id)>{{ $s->name }} ({{ $s->roleLabel() }})</option>
+                            <option value="{{ $s->id }}" @selected((string) request('user_id') === (string) $s->id)>{{ $s->name }} ({{ __($s->roleLabel()) }})</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="form-row">
-                    <label for="type">What</label>
+                    <label for="type">{{ __('What') }}</label>
                     <select id="type" name="type">
-                        <option value="">Everything</option>
+                        <option value="">{{ __('Everything') }}</option>
                         @foreach ($types as $key => $label)
-                            <option value="{{ $key }}" @selected(request('type') === $key)>{{ $label }}</option>
+                            <option value="{{ $key }}" @selected(request('type') === $key)>{{ __($label) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="form-row">
                     <label for="ip">IP</label>
-                    <input id="ip" type="text" name="ip" value="{{ request('ip') }}" placeholder="e.g. 39.45.">
+                    <input id="ip" type="text" name="ip" value="{{ request('ip') }}" placeholder="{{ __('e.g. 39.45.') }}">
                 </div>
                 <div class="form-row">
-                    <label for="from">From</label>
+                    <label for="from">{{ __('From') }}</label>
                     <input id="from" type="date" name="from" value="{{ request('from') }}">
                 </div>
                 <div class="form-row">
-                    <label for="to">To</label>
+                    <label for="to">{{ __('To') }}</label>
                     <input id="to" type="date" name="to" value="{{ request('to') }}">
                 </div>
-                <button type="submit" class="btn btn--primary">Filter</button>
-                <a href="{{ route('admin.staff-activity.index') }}" class="btn">Reset</a>
+                <button type="submit" class="btn btn--primary">{{ __('Filter') }}</button>
+                <a href="{{ route('admin.staff-activity.index') }}" class="btn">{{ __('Reset') }}</a>
             </form>
         </div>
     </div>
@@ -92,20 +92,20 @@
     <div class="card">
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Time</th><th>Staff</th><th>What</th><th>Page / action</th><th>Result</th><th>IP / device</th></tr></thead>
+                <thead><tr><th>{{ __('Time') }}</th><th>{{ __('Staff') }}</th><th>{{ __('What') }}</th><th>{{ __('Page / action') }}</th><th>{{ __('Result') }}</th><th>{{ __('IP / device') }}</th></tr></thead>
                 <tbody>
                 @forelse ($activities as $a)
                     <tr>
-                        <td class="nowrap">{{ $a->created_at->format('d M Y, H:i:s') }}</td>
+                        <td class="nowrap">{{ $a->created_at->format('Y-m-d H:i:s') }}</td>
                         <td>
                             @if ($a->user)
                                 {{ $a->user->name }}
-                                <div class="muted">{{ $a->user->roleLabel() }}</div>
+                                <div class="muted">{{ __($a->user->roleLabel()) }}</div>
                             @else
-                                <span class="muted">{{ $a->email ?? 'Unknown' }}</span>
+                                <span class="muted">{{ $a->email ?? __('Unknown') }}</span>
                             @endif
                         </td>
-                        <td><span class="badge badge--{{ $badge[$a->type] ?? 'info' }}">{{ $a->typeLabel() }}</span></td>
+                        <td><span class="badge badge--{{ $badge[$a->type] ?? 'info' }}">{{ __($a->typeLabel()) }}</span></td>
                         <td>
                             @if ($a->route)
                                 {{ $a->routeLabel() }}
@@ -120,13 +120,13 @@
                         </td>
                         <td>
                             @if ($a->outcome === 'ok')
-                                <span class="badge badge--success">Done</span>
+                                <span class="badge badge--success">{{ __('Done') }}</span>
                             @elseif ($a->outcome === 'failed')
-                                <span class="badge badge--danger">Failed</span>
+                                <span class="badge badge--danger">{{ __('Failed') }}</span>
                             @elseif ($a->outcome === 'denied')
-                                <span class="badge badge--warning">No permission</span>
+                                <span class="badge badge--warning">{{ __('No permission') }}</span>
                             @elseif ($a->type === 'page')
-                                <span class="muted">Viewed</span>
+                                <span class="muted">{{ __('Viewed') }}</span>
                             @endif
                             @if ($a->note)
                                 <div class="muted">{{ $a->note }}</div>
@@ -138,7 +138,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="empty">No staff activity yet.</td></tr>
+                    <tr><td colspan="6" class="empty">{{ __('No staff activity yet.') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

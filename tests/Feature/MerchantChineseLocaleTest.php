@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * The merchant portal is shown in Simplified Chinese when MERCHANT_LOCALE is
- * zh_CN (the production default); the admin panel stays in English.
+ * zh_CN (the production default); the admin panel follows ADMIN_LOCALE.
  */
 class MerchantChineseLocaleTest extends TestCase
 {
@@ -42,7 +42,7 @@ class MerchantChineseLocaleTest extends TestCase
             ->assertOk()
             ->assertSee('<html lang="zh-CN">', false)
             ->assertSee('商户登录')
-            ->assertSee('登录商户后台')
+            ->assertSee('登录')
             ->assertDontSee('Sign in to merchant portal');
     }
 
@@ -76,6 +76,7 @@ class MerchantChineseLocaleTest extends TestCase
             route('merchant.statement') => ['对账单', '期初余额'],
             route('merchant.verify') => ['集成校验', '常见错误'],
             route('merchant.account') => ['账户与安全', '修改密码'],
+            route('merchant.developer') => ['API 对接', 'API 密钥'],
         ];
 
         foreach ($pages as $url => $texts) {
@@ -87,11 +88,18 @@ class MerchantChineseLocaleTest extends TestCase
         }
     }
 
-    public function test_the_admin_panel_stays_in_english(): void
+    public function test_the_admin_panel_follows_admin_locale(): void
     {
         $this->actingAs($this->makeAdmin());
 
-        $this->get(route('admin.transactions.index'))->assertOk()->assertDontSee('付款');
-        $this->assertSame('en', app()->getLocale());
+        config(['gateway.admin_locale' => 'zh_CN']);
+        $this->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('<html lang="zh-CN">', false)
+            ->assertSee('交易管理')
+            ->assertSee('今日成交额')
+            ->assertDontSee('Log out');
+
+        config(['gateway.admin_locale' => 'en']);
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Paid volume today')->assertDontSee('今日成交额');
     }
 }

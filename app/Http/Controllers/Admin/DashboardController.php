@@ -27,7 +27,50 @@ class DashboardController extends Controller
             ->selectRaw("SUM(CASE WHEN status = 'paid' THEN fee_amount ELSE 0 END) as fees")
             ->first();
 
+        // Last 7 days (Pakistan time), oldest first, for the trend chart, the
+        // mini charts on the stat cards and today's merchant ranking.
+        $tz = LocalTime::TZ;
+        $days = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = LocalTime::now()->subDays($i);
+            $days[$d->format('Y-m-d')] = ['label' => $d->format('m-d'), 'orders' => 0, 'paid' => 0, 'volume' => 0.0];
+        }
+        $todayKey = LocalTime::now()->format('Y-m-d');
+        $byMerchant = [];
+        $statusToday = ['paid' => 0, 'pending' => 0, 'failed' => 0, 'expired' => 0];
+        $since = LocalTime::now()->subDays(6)->startOfDay()->setTimezone(config('app.timezone'));
+        foreach (Payment::query()->where('created_at', '>=', $since)->select(['id', 'merchant_id', 'created_at', 'status', 'amount'])->cursor() as $p) {
+            $key = $p->created_at->timezone($tz)->format('Y-m-d');
+            if (! isset($days[$key])) {
+                continue;
+            }
+            $paid = $p->status === PaymentStatus::Paid;
+            $days[$key]['orders']++;
+            if ($paid) {
+                $days[$key]['paid']++;
+                $days[$key]['volume'] += (float) $p->amount;
+            }
+            if ($key === $todayKey) {
+                $status = $p->status->value;
+                $statusToday[$status] = ($statusToday[$status] ?? 0) + 1;
+                if ($paid) {
+                    $byMerchant[$p->merchant_id] = ($byMerchant[$p->merchant_id] ?? 0) + (float) $p->amount;
+                }
+            }
+        }
+        arsort($byMerchant);
+        $byMerchant = array_slice($byMerchant, 0, 7, true);
+        $names = Merchant::query()->whereIn('id', array_keys($byMerchant))->pluck('name', 'id');
+        $ranking = collect($byMerchant)->map(fn ($volume, $id) => ['name' => $names[$id] ?? '#'.$id, 'volume' => $volume])->values();
+
+        $trend = array_values($days);
+        $yesterday = $trend[5];
+
         return view('admin.dashboard', [
+            'trend' => $trend,
+            'yesterday' => $yesterday,
+            'ranking' => $ranking,
+            'statusToday' => $statusToday,
             'stats' => [
                 'today_total' => (int) $todayStats->total,
                 'today_paid' => (int) $todayStats->paid,

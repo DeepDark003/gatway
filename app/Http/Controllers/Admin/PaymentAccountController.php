@@ -83,8 +83,8 @@ class PaymentAccountController extends Controller
         }
 
         return back()->with('success', $on
-            ? "Channel \"{$data['channel']}\" put in maintenance; its accounts will not receive new payments."
-            : "Channel \"{$data['channel']}\" resumed.");
+            ? __('Channel ":channel" put in maintenance; its accounts will not receive new payments.', ['channel' => $data['channel']])
+            : __('Channel ":channel" resumed.', ['channel' => $data['channel']]));
     }
 
     public function store(Request $request): RedirectResponse
@@ -181,7 +181,7 @@ class PaymentAccountController extends Controller
     public function updatePayload(Request $request, PaymentAccount $account): RedirectResponse
     {
         if (! $account->isDecoded()) {
-            return back()->with('error', 'Only a decoded QR can be edited.');
+            return back()->with('error', __('Only a decoded QR can be edited.'));
         }
 
         $editable = $this->providers->make($account->provider)->editableFields();
@@ -214,13 +214,13 @@ class PaymentAccountController extends Controller
         }
 
         if ($changes === []) {
-            return back()->with('success', 'No changes to save.');
+            return back()->with('success', __('No changes to save.'));
         }
 
         try {
             $this->processor->edit($account, $changes);
         } catch (UnsupportedPayloadException $e) {
-            return back()->withInput($request->except('password'))->with('error', 'Not saved: '.$e->getMessage());
+            return back()->withInput($request->except('password'))->with('error', __('Not saved: ').$e->getMessage());
         }
 
         // Values as saved (e.g. the IBAN normalised to upper case); null = field removed.
@@ -233,7 +233,7 @@ class PaymentAccountController extends Controller
         Audit::log('account.payload_edited', $account, $old, $new);
 
         return redirect()->to(route('admin.accounts.show', $account).'#decoded')
-            ->with('success', 'Saved. The QR data was rebuilt, its checksum recalculated and verified. New payments use it; existing QR codes are unchanged.');
+            ->with('success', __('Saved. The QR data was rebuilt, its checksum recalculated and verified. New payments use it; existing QR codes are unchanged.'));
     }
 
     public function edit(PaymentAccount $account, Channels $channels): View
@@ -271,7 +271,7 @@ class PaymentAccountController extends Controller
 
         Audit::log('account.updated', $account, ...Audit::changes($account));
 
-        return redirect()->route('admin.accounts.show', $account)->with('success', 'Account updated.');
+        return redirect()->route('admin.accounts.show', $account)->with('success', __('Account updated.'));
     }
 
     public function maintenance(PaymentAccount $account): RedirectResponse
@@ -280,8 +280,8 @@ class PaymentAccountController extends Controller
         Audit::log($account->maintenance ? 'account.maintenance_on' : 'account.maintenance_off', $account);
 
         return back()->with('success', $account->maintenance
-            ? 'Account put in maintenance; it will not receive new payments.'
-            : 'Account taken out of maintenance.');
+            ? __('Account put in maintenance; it will not receive new payments.')
+            : __('Account taken out of maintenance.'));
     }
 
     public function destroy(PaymentAccount $account): RedirectResponse
@@ -292,7 +292,7 @@ class PaymentAccountController extends Controller
         $account->delete();
         Audit::log('account.deleted', $account, [], ['name' => $account->name]);
 
-        return redirect()->route('admin.accounts.index')->with('success', "Account \"{$account->name}\" deleted. Its past transactions are kept.");
+        return redirect()->route('admin.accounts.index')->with('success', __('Account ":name" deleted. Its past transactions are kept.', ['name' => $account->name]));
     }
 
     public function uploadQr(Request $request, PaymentAccount $account): RedirectResponse
@@ -316,13 +316,13 @@ class PaymentAccountController extends Controller
     public function toggle(PaymentAccount $account): RedirectResponse
     {
         if (! $account->is_active && ! $account->isDecoded()) {
-            return back()->with('error', 'Only accounts with a successfully decoded QR can be activated.');
+            return back()->with('error', __('Only accounts with a successfully decoded QR can be activated.'));
         }
 
         $account->forceFill(['is_active' => ! $account->is_active])->save();
         Audit::log($account->is_active ? 'account.enabled' : 'account.disabled', $account);
 
-        return back()->with('success', $account->is_active ? 'Account enabled.' : 'Account disabled.');
+        return back()->with('success', $account->is_active ? __('Account enabled.') : __('Account disabled.'));
     }
 
     /**

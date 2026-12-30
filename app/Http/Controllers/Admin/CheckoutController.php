@@ -105,7 +105,7 @@ class CheckoutController extends Controller
 
         Audit::log('settings.checkout_updated', null, [], ['keys' => array_keys($values)]);
 
-        return redirect()->route('admin.checkout.edit')->with('success', 'Checkout page settings saved.');
+        return redirect()->route('admin.checkout.edit')->with('success', __('Checkout page settings saved.'));
     }
 
     /**

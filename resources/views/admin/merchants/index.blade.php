@@ -5,12 +5,12 @@
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Merchants &amp; API keys</h1>
-            <p>Websites that create payment requests through the API.</p>
+            <h1>{{ __('Merchants & API keys') }}</h1>
+            <p>{{ __('Websites that create payment requests through the API.') }}</p>
         </div>
         <div class="actions">
             @if (auth()->user()->hasPermission('merchants.manage'))
-                <a href="{{ route('admin.merchants.create') }}" class="btn btn--primary">+ Add merchant</a>
+                <a href="{{ route('admin.merchants.create') }}" class="btn btn--primary">{{ __('+ Add merchant') }}</a>
             @endif
         </div>
     </div>
@@ -20,14 +20,14 @@
             <table>
                 <thead>
                 <tr>
-                    <th>Merchant</th>
-                    <th>Merchant ID</th>
-                    <th>API key</th>
-                    <th>Portal</th>
-                    <th>Fees</th>
-                    <th class="num">Payments</th>
-                    <th class="num">Paid volume</th>
-                    <th>State</th>
+                    <th>{{ __('Merchant') }}</th>
+                    <th>{{ __('Merchant ID') }}</th>
+                    <th>{{ __('API key') }}</th>
+                    <th>{{ __('Portal') }}</th>
+                    <th>{{ __('Fees') }}</th>
+                    <th class="num">{{ __('Payments') }}</th>
+                    <th class="num">{{ __('Paid volume') }}</th>
+                    <th>{{ __('State') }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -43,22 +43,22 @@
                             @if ($merchant->portal_enabled && $merchant->hasPortalLogin())
                                 <span class="badge badge--active">{{ $merchant->username }}</span>
                             @else
-                                <span class="muted">Off</span>
+                                <span class="muted">{{ __('Off') }}</span>
                             @endif
                         </td>
                         <td>
                             @if ($merchant->fee_percent !== null || $merchant->fee_fixed !== null)
                                 {{ $merchant->fee_percent ?? 0 }}% + {{ $merchant->fee_fixed ?? 0 }}
                             @else
-                                <span class="muted">Global</span>
+                                <span class="muted">{{ __('Global') }}</span>
                             @endif
                         </td>
                         <td class="num">{{ $merchant->payments_count }}</td>
                         <td class="num">{{ number_format((float) $merchant->paid_volume, 2) }}</td>
-                        <td><span class="badge badge--{{ $merchant->is_active ? 'active' : 'inactive' }}">{{ $merchant->is_active ? 'Active' : 'Disabled' }}</span></td>
+                        <td><span class="badge badge--{{ $merchant->is_active ? 'active' : 'inactive' }}">{{ $merchant->is_active ? __('Active') : __('Disabled') }}</span></td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="empty">No merchants yet. <a href="{{ route('admin.merchants.create') }}">Add one</a> to issue API keys.</td></tr>
+                    <tr><td colspan="8" class="empty">{{ __('No merchants yet.') }} <a href="{{ route('admin.merchants.create') }}">{{ __('Add one') }}</a> {{ __('to issue API keys.') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

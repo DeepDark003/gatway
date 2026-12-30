@@ -46,7 +46,7 @@ Route::middleware('throttle:checkout')->group(function () {
 
 Route::post('/p/{code}', [PaymentLinkController::class, 'pay'])->middleware('throttle:paylink')->name('paylink.pay');
 
-Route::prefix('merchant')->name('merchant.')->middleware('merchant.locale')->group(function () {
+Route::prefix('merchant')->name('merchant.')->middleware('panel.locale:merchant')->group(function () {
     Route::middleware('guest:merchant')->group(function () {
         Route::get('login', [MerchantAuthController::class, 'showLogin'])->name('login');
         Route::post('login', [MerchantAuthController::class, 'login'])->middleware('throttle:merchant-login')->name('login.attempt');
@@ -67,6 +67,7 @@ Route::prefix('merchant')->name('merchant.')->middleware('merchant.locale')->gro
         Route::get('statement', [PortalController::class, 'statement'])->name('statement');
         Route::get('statement/export', [PortalController::class, 'exportStatement'])->middleware('throttle:merchant-sensitive')->name('statement.export');
         Route::get('account', [PortalController::class, 'account'])->name('account');
+        Route::get('developer', [PortalController::class, 'developer'])->name('developer');
         Route::put('account/password', [PortalController::class, 'updatePassword'])->middleware('throttle:merchant-sensitive')->name('account.password');
         Route::post('secret/reveal', [PortalController::class, 'revealSecret'])->middleware('throttle:merchant-sensitive')->name('secret.reveal');
         Route::post('secret/rotate', [PortalController::class, 'rotateSecret'])->middleware('throttle:merchant-sensitive')->name('secret.rotate');
@@ -83,7 +84,7 @@ Route::prefix('merchant')->name('merchant.')->middleware('merchant.locale')->gro
     });
 });
 
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('login', [AuthController::class, 'showLogin'])->name('login');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:admin-login')->name('login.attempt');

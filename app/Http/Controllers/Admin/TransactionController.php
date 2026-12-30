@@ -54,7 +54,7 @@ class TransactionController extends Controller
         ]);
 
         if ($used = Payment::verifiedWithReference($data['reference'] ?? null, $payment->id)) {
-            return back()->withInput()->with('error', "Reference {$used->verification_reference} already verified {$used->transaction_id}. One bank transfer can pay only one order.");
+            return back()->withInput()->with('error', __('Reference :ref already verified :txn. One bank transfer can pay only one order.', ['ref' => $used->verification_reference, 'txn' => $used->transaction_id]));
         }
 
         $from = $payment->status;
@@ -62,14 +62,14 @@ class TransactionController extends Controller
         $data += ['late' => $from === PaymentStatus::Expired, 'override' => $from->isFinal()];
 
         if (! $this->payments->override($payment, PaymentStatus::Paid, $actor, $data, $request->ip())) {
-            return back()->with('error', "A {$from->value} payment cannot be approved.");
+            return back()->with('error', __('A :status payment cannot be approved.', ['status' => mb_strtolower(__($from->label()))]));
         }
 
         Audit::log('payment.marked_paid', $payment, ['status' => $from->value], ['status' => 'paid'] + $data);
 
         return back()->with('success', $from === PaymentStatus::Failed
-            ? 'Rejected payment approved and marked as paid. PKR '.number_format($payment->net_amount, 2).' added to the merchant balance.'
-            : 'Payment approved and marked as paid. The merchant is being notified.');
+            ? __('Rejected payment approved and marked as paid. PKR ').number_format($payment->net_amount, 2).__(' added to the merchant balance.')
+            : __('Payment approved and marked as paid. The merchant is being notified.'));
     }
 
     /**
@@ -113,11 +113,11 @@ class TransactionController extends Controller
         });
 
         if ($old === null) {
-            return back()->with('error', 'Only an approved (paid) payment can have its amount changed.');
+            return back()->with('error', __('Only an approved (paid) payment can have its amount changed.'));
         }
 
         if ($old['amount'] === $amount && $old['fee'] === $fee) {
-            return back()->with('success', 'Nothing changed: the amount and fee are the same as before.');
+            return back()->with('success', __('Nothing changed: the amount and fee are the same as before.'));
         }
 
         $change = [
@@ -136,7 +136,7 @@ class TransactionController extends Controller
         $payment->refresh();
 
         return back()->with('success', sprintf(
-            'Amount updated: PKR %s → %s, fee %s → %s, net %s → %s. Merchant balance %s PKR %s (available now PKR %s). No callback was sent.',
+            __('Amount updated: PKR %s → %s, fee %s → %s, net %s → %s. Merchant balance %s PKR %s (available now PKR %s). No callback was sent.'),
             number_format($old['amount'], 2), number_format($amount, 2),
             number_format($old['fee'], 2), number_format($fee, 2),
             number_format($old['net'], 2), number_format($net, 2),
@@ -158,20 +158,20 @@ class TransactionController extends Controller
         $data = array_filter(['note' => $data['reason'] ?? null, 'override' => $from->isFinal(), 'reversed' => $from === PaymentStatus::Paid]);
 
         if (! $this->payments->override($payment, PaymentStatus::Failed, 'admin:'.$request->user()->id, $data, $request->ip())) {
-            return back()->with('error', "A {$from->value} payment cannot be rejected.");
+            return back()->with('error', __('A :status payment cannot be rejected.', ['status' => mb_strtolower(__($from->label()))]));
         }
 
         Audit::log($from === PaymentStatus::Paid ? 'payment.reversed' : 'payment.marked_failed', $payment, ['status' => $from->value], ['status' => 'failed'] + $data);
 
         return back()->with('success', $from === PaymentStatus::Paid
-            ? 'Payment rejected and reversed. PKR '.number_format($payment->net_amount, 2).' removed from the merchant balance (available now PKR '.number_format($payment->merchant->availableBalance(), 2).').'
-            : 'Payment rejected (marked as failed).');
+            ? __('Payment rejected and reversed. PKR ').number_format($payment->net_amount, 2).__(' removed from the merchant balance (available now PKR ').number_format($payment->merchant->availableBalance(), 2).').'
+            : __('Payment rejected (marked as failed).'));
     }
 
     public function resendCallback(Payment $payment, CallbackDispatcher $dispatcher): RedirectResponse
     {
         if (! $dispatcher->callbackUrl($payment)) {
-            return back()->with('error', 'No callback URL is configured for this payment or merchant.');
+            return back()->with('error', __('No callback URL is configured for this payment or merchant.'));
         }
 
         SendPaymentCallback::dispatchSync($payment->id);
@@ -206,9 +206,9 @@ class TransactionController extends Controller
         }
 
         return back()->with('success', match (true) {
-            $new !== null => 'Callback URL saved.',
-            (bool) $payment->merchant?->callback_url => 'Callback URL cleared; the merchant default is used.',
-            default => 'Callback URL cleared; the merchant has no default, so no callback is sent.',
+            $new !== null => __('Callback URL saved.'),
+            (bool) $payment->merchant?->callback_url => __('Callback URL cleared; the merchant default is used.'),
+            default => __('Callback URL cleared; the merchant has no default, so no callback is sent.'),
         });
     }
 

@@ -12,31 +12,31 @@
 @csrf
 <div class="grid grid-2">
     <div class="form-row">
-        <label for="name">Name</label>
+        <label for="name">{{ __('Name') }}</label>
         <input id="name" type="text" name="name" value="{{ old('name', $user->name) }}" required maxlength="100">
     </div>
     <div class="form-row">
-        <label for="email">Email (login)</label>
+        <label for="email">{{ __('Email (login)') }}</label>
         <input id="email" type="email" name="email" value="{{ old('email', $user->email) }}" required maxlength="150">
     </div>
 </div>
 
 <div class="grid grid-2">
     <div class="form-row">
-        <label for="role">Role</label>
+        <label for="role">{{ __('Role') }}</label>
         <select id="role" name="role" required>
             @foreach (User::ROLES as $key => $label)
-                <option value="{{ $key }}" @selected(old('role', $user->role) === $key)>{{ $label }}</option>
+                <option value="{{ $key }}" @selected(old('role', $user->role) === $key)>{{ __($label) }}</option>
             @endforeach
         </select>
-        <div class="hint">Super Admin has full access and is the only one who manages staff and permissions. Admin, Manager and Agent can only do what is ticked below.</div>
+        <div class="hint">{{ __('Super Admin has full access and is the only one who manages staff and permissions. Admin, Manager and Agent can only do what is ticked below.') }}</div>
     </div>
     <div class="form-row" data-staff-only>
-        <label for="parent_id">Supervisor (optional)</label>
+        <label for="parent_id">{{ __('Supervisor (optional)') }}</label>
         <select id="parent_id" name="parent_id">
-            <option value="">— None —</option>
+            <option value="">{{ __('— None —') }}</option>
             @foreach ($managers as $m)
-                <option value="{{ $m->id }}" @selected((string) old('parent_id', $user->parent_id) === (string) $m->id)>{{ $m->name }} ({{ $m->roleLabel() }})</option>
+                <option value="{{ $m->id }}" @selected((string) old('parent_id', $user->parent_id) === (string) $m->id)>{{ $m->name }} ({{ __($m->roleLabel()) }})</option>
             @endforeach
         </select>
     </div>
@@ -44,49 +44,49 @@
 
 <div class="grid grid-2">
     <div class="form-row">
-        <label for="password">Password</label>
+        <label for="password">{{ __('Password') }}</label>
         <input id="password" type="password" name="password" autocomplete="new-password" @required(! $user->exists)>
-        <div class="hint">@if ($user->exists)Leave blank to keep the current password. @endif At least 10 characters, letters and numbers.</div>
+        <div class="hint">@if ($user->exists){{ __('Leave blank to keep the current password.') }} @endif {{ __('At least 10 characters, letters and numbers.') }}</div>
     </div>
     <div class="form-row">
-        <label for="password_confirmation">Confirm password</label>
+        <label for="password_confirmation">{{ __('Confirm password') }}</label>
         <input id="password_confirmation" type="password" name="password_confirmation" autocomplete="new-password" @required(! $user->exists)>
     </div>
 </div>
 
 <fieldset class="fieldset" data-staff-only>
-    <legend>Pay</legend>
+    <legend>{{ __('Pay') }}</legend>
     <div class="grid grid-3">
         <div class="form-row">
-            <label for="salary">Monthly salary (PKR)</label>
-            <input id="salary" type="number" name="salary" value="{{ old('salary', $user->salary) }}" min="0" step="0.01" placeholder="None">
+            <label for="salary">{{ __('Monthly salary (PKR)') }}</label>
+            <input id="salary" type="number" name="salary" value="{{ old('salary', $user->salary) }}" min="0" step="0.01" placeholder="{{ __('None') }}">
         </div>
         <div class="form-row">
-            <label for="payin_commission">Pay-In commission (%)</label>
+            <label for="payin_commission">{{ __('Pay-In commission (%)') }}</label>
             <input id="payin_commission" type="number" name="payin_commission" value="{{ old('payin_commission', $user->payin_commission) }}" min="0" max="100" step="0.01" placeholder="0">
         </div>
         <div class="form-row">
-            <label for="payout_commission">Pay-Out commission (%)</label>
+            <label for="payout_commission">{{ __('Pay-Out commission (%)') }}</label>
             <input id="payout_commission" type="number" name="payout_commission" value="{{ old('payout_commission', $user->payout_commission) }}" min="0" max="100" step="0.01" placeholder="0">
         </div>
     </div>
-    <p class="hint mt-0">Set a monthly salary, a commission, or both. Commissions apply to the person's own merchants (used in settlement — coming next).</p>
+    <p class="hint mt-0">{{ __('Set a monthly salary, a commission, or both. Commissions apply to the person\'s own merchants (used in settlement — coming next).') }}</p>
 </fieldset>
 
 <fieldset class="fieldset" data-staff-only id="permissions-box">
-    <legend>Permissions</legend>
-    <p class="hint mt-0">What this person can do in the panel. Anything not ticked is hidden and blocked for them.
-        <button type="button" class="btn btn--sm" id="apply-defaults">Apply role defaults</button>
-        <button type="button" class="btn btn--sm" data-perm-all="1">Tick all</button>
-        <button type="button" class="btn btn--sm" data-perm-all="0">Clear all</button></p>
+    <legend>{{ __('Permissions') }}</legend>
+    <p class="hint mt-0">{{ __('What this person can do in the panel. Anything not ticked is hidden and blocked for them.') }}
+        <button type="button" class="btn btn--sm" id="apply-defaults">{{ __('Apply role defaults') }}</button>
+        <button type="button" class="btn btn--sm" data-perm-all="1">{{ __('Tick all') }}</button>
+        <button type="button" class="btn btn--sm" data-perm-all="0">{{ __('Clear all') }}</button></p>
     <div class="perm-groups">
         @foreach (Permissions::GROUPS as $group => $perms)
             <div class="perm-group" data-perm-group>
-                <div class="perm-group-title">{{ $group }}
-                    <span class="perm-group-tools"><button type="button" class="link-btn" data-perm-set="1">All</button> · <button type="button" class="link-btn" data-perm-set="0">None</button></span>
+                <div class="perm-group-title">{{ __($group) }}
+                    <span class="perm-group-tools"><button type="button" class="link-btn" data-perm-set="1">{{ __('All') }}</button> · <button type="button" class="link-btn" data-perm-set="0">{{ __('None') }}</button></span>
                 </div>
                 @foreach ($perms as $key => $label)
-                    <label class="checkbox"><input type="checkbox" name="permissions[]" value="{{ $key }}" @checked(in_array($key, $current, true))> {{ $label }}</label>
+                    <label class="checkbox"><input type="checkbox" name="permissions[]" value="{{ $key }}" @checked(in_array($key, $current, true))> {{ __($label) }}</label>
                 @endforeach
             </div>
         @endforeach

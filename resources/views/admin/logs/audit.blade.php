@@ -5,14 +5,14 @@
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Audit log</h1>
-            <p>Every admin action. Secrets and payloads are always redacted.</p>
+            <h1>{{ __('Audit log') }}</h1>
+            <p>{{ __('Every admin action. Secrets and payloads are always redacted.') }}</p>
         </div>
         <form method="GET" class="filters">
             <div class="form-row">
-                <label for="action">Action</label>
+                <label for="action">{{ __('Action') }}</label>
                 <select id="action" name="action" onchange="this.form.submit()">
-                    <option value="">All actions</option>
+                    <option value="">{{ __('All actions') }}</option>
                     @foreach ($actions as $action)
                         <option value="{{ $action }}" @selected(request('action') === $action)>{{ $action }}</option>
                     @endforeach
@@ -24,11 +24,11 @@
     <div class="card">
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Time</th><th>Admin</th><th>Action</th><th>Subject</th><th>Changes</th><th>IP</th></tr></thead>
+                <thead><tr><th>{{ __('Time') }}</th><th>{{ __('Admin') }}</th><th>{{ __('Action') }}</th><th>{{ __('Subject') }}</th><th>{{ __('Changes') }}</th><th>IP</th></tr></thead>
                 <tbody>
                 @forelse ($logs as $log)
                     <tr>
-                        <td class="nowrap">{{ $log->created_at->format('d M Y, H:i:s') }}</td>
+                        <td class="nowrap">{{ $log->created_at->format('Y-m-d H:i:s') }}</td>
                         <td>{{ $log->user?->name ?? '—' }}</td>
                         <td><span class="badge badge--info">{{ $log->action }}</span></td>
                         <td class="nowrap">{{ $log->auditable_type ? class_basename($log->auditable_type).' #'.$log->auditable_id : '—' }}</td>
@@ -42,7 +42,7 @@
                         <td class="mono">{{ $log->ip }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="empty">No audit entries.</td></tr>
+                    <tr><td colspan="6" class="empty">{{ __('No audit entries.') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

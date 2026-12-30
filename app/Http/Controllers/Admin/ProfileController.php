@@ -33,7 +33,7 @@ class ProfileController extends Controller
 
         Audit::log('admin.password_changed', $request->user());
 
-        return back()->with('success', 'Password updated.');
+        return back()->with('success', __('Password updated.'));
     }
 
     /** Start the "Connect Telegram" handshake for the signed-in staff member. */
@@ -41,7 +41,7 @@ class ProfileController extends Controller
     {
         if (! $client->botUsername()) {
             return redirect()->to(route('admin.profile.edit').'#telegram')
-                ->with('error', 'Telegram is not set up yet (no bot token / username).');
+                ->with('error', __('Telegram is not set up yet (no bot token / username).'));
         }
 
         $token = $links->createToken($request->user());
@@ -56,6 +56,6 @@ class ProfileController extends Controller
         $links->unbind($request->user());
         Audit::log('admin.telegram_disconnected', $request->user());
 
-        return redirect()->to(route('admin.profile.edit').'#telegram')->with('success', 'Telegram disconnected.');
+        return redirect()->to(route('admin.profile.edit').'#telegram')->with('success', __('Telegram disconnected.'));
     }
 }

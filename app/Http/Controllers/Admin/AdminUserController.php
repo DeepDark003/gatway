@@ -45,7 +45,7 @@ class AdminUserController extends Controller
 
         Audit::log('staff.created', $user, [], ['name' => $user->name, 'email' => $user->email, 'role' => $user->role]);
 
-        return redirect()->route('admin.admins.index')->with('success', "{$user->roleLabel()} \"{$user->name}\" created.");
+        return redirect()->route('admin.admins.index')->with('success', __(':role ":name" created.', ['role' => __($user->roleLabel()), 'name' => $user->name]));
     }
 
     public function edit(User $user): View
@@ -59,7 +59,7 @@ class AdminUserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         if ($user->is($request->user())) {
-            return back()->with('error', 'You cannot change your own role or permissions.');
+            return back()->with('error', __('You cannot change your own role or permissions.'));
         }
 
         $data = $this->validated($request);
@@ -76,19 +76,19 @@ class AdminUserController extends Controller
 
         Audit::log('staff.updated', $user, ...Audit::changes($user));
 
-        return redirect()->route('admin.admins.index')->with('success', "\"{$user->name}\" updated.");
+        return redirect()->route('admin.admins.index')->with('success', __('":name" updated.', ['name' => $user->name]));
     }
 
     public function toggle(Request $request, User $user): RedirectResponse
     {
         if ($user->is($request->user())) {
-            return back()->with('error', 'You cannot disable your own account.');
+            return back()->with('error', __('You cannot disable your own account.'));
         }
 
         $user->forceFill(['is_active' => ! $user->is_active])->save();
         Audit::log($user->is_active ? 'staff.enabled' : 'staff.disabled', $user);
 
-        return back()->with('success', $user->is_active ? 'Account enabled.' : 'Account disabled.');
+        return back()->with('success', $user->is_active ? __('Account enabled.') : __('Account disabled.'));
     }
 
     /**

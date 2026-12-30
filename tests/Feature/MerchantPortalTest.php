@@ -104,6 +104,12 @@ class MerchantPortalTest extends TestCase
         $this->get(route('merchant.dashboard'))
             ->assertOk()
             ->assertSee($merchant->merchant_code)
+            ->assertDontSee($secret);
+
+        // Credentials live on their own page (API integration).
+        $this->get(route('merchant.developer'))
+            ->assertOk()
+            ->assertSee($merchant->merchant_code)
             ->assertSee($merchant->api_key)
             ->assertDontSee($secret);
 

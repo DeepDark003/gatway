@@ -82,19 +82,19 @@ class MerchantRequestController extends Controller
             'ref' => $merchantRequest->request_ref, 'name' => $merchantRequest->name, 'username' => $merchantRequest->username,
         ], byAdmin: false);
 
-        return redirect()->route('admin.requests.index')->with('success', "Request {$merchantRequest->request_ref} submitted for review.");
+        return redirect()->route('admin.requests.index')->with('success', __('Request :ref submitted for review.', ['ref' => $merchantRequest->request_ref]));
     }
 
     public function approve(Request $request, MerchantRequest $merchantRequest): RedirectResponse
     {
         if (! $merchantRequest->isPending()) {
-            return back()->with('error', 'This request was already processed.');
+            return back()->with('error', __('This request was already processed.'));
         }
 
         $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:500']]);
 
         if (Merchant::query()->where('username', $merchantRequest->username)->exists()) {
-            return back()->with('error', "Username \"{$merchantRequest->username}\" is already taken; ask the agent to resubmit with another.");
+            return back()->with('error', __('Username ":username" is already taken; ask the agent to resubmit with another.', ['username' => $merchantRequest->username]));
         }
 
         $merchant = new Merchant([
@@ -126,13 +126,13 @@ class MerchantRequestController extends Controller
         return redirect()->route('admin.requests.index')
             ->with('new_secret', $secret)
             ->with('new_merchant', ['name' => $merchant->name, 'code' => $merchant->merchant_code, 'username' => $merchant->username])
-            ->with('success', "Approved. Merchant \"{$merchant->name}\" created with login \"{$merchant->username}\".");
+            ->with('success', __('Approved. Merchant ":name" created with login ":username".', ['name' => $merchant->name, 'username' => $merchant->username]));
     }
 
     public function reject(Request $request, MerchantRequest $merchantRequest): RedirectResponse
     {
         if (! $merchantRequest->isPending()) {
-            return back()->with('error', 'This request was already processed.');
+            return back()->with('error', __('This request was already processed.'));
         }
 
         $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:500']]);
@@ -146,6 +146,6 @@ class MerchantRequestController extends Controller
 
         Audit::log('merchant_request.rejected', $merchantRequest, [], ['ref' => $merchantRequest->request_ref]);
 
-        return back()->with('success', "Request {$merchantRequest->request_ref} rejected.");
+        return back()->with('success', __('Request :ref rejected.', ['ref' => $merchantRequest->request_ref]));
     }
 }

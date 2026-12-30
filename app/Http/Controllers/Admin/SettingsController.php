@@ -69,7 +69,7 @@ class SettingsController extends Controller
 
         Audit::log('settings.updated', null, $old, $values);
 
-        return redirect()->route('admin.settings.edit', $tab)->with('success', 'Settings saved.');
+        return redirect()->route('admin.settings.edit', $tab)->with('success', __('Settings saved.'));
     }
 
     public function regenerateVerifierKey(): RedirectResponse
@@ -81,6 +81,6 @@ class SettingsController extends Controller
 
         return redirect()->route('admin.settings.edit', 'verification')
             ->with('verifier_key', $key)
-            ->with('success', 'New verifier key generated. The previous key no longer works.');
+            ->with('success', __('New verifier key generated. The previous key no longer works.'));
     }
 }

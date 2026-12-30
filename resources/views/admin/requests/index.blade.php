@@ -5,29 +5,29 @@
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Account requests</h1>
-            <p>{{ $canReview ? 'Agent requests to create merchant accounts. Approve to create the merchant + login.' : 'Your merchant account-creation requests.' }}</p>
+            <h1>{{ __('Account requests') }}</h1>
+            <p>{{ $canReview ? __('Agent requests to create merchant accounts. Approve to create the merchant + login.') : __('Your merchant account-creation requests.') }}</p>
         </div>
         @if ($canSubmit)
-            <a href="{{ route('admin.requests.create') }}" class="btn btn--primary"><x-icon name="plus" :size="16" /> New request</a>
+            <a href="{{ route('admin.requests.create') }}" class="btn btn--primary"><x-icon name="plus" :size="16" /> {{ __('New request') }}</a>
         @endif
     </div>
 
     @if (session('new_secret') && session('new_merchant'))
         @php($nm = session('new_merchant'))
         <div class="alert alert--warning">
-            <strong>Merchant "{{ $nm['name'] }}" created.</strong> Give these to the agent now — the API secret is shown only once.
+            <strong>{{ __('Merchant "') }}{{ $nm['name'] }}{{ __('" created.') }}</strong> {{ __('Give these to the agent now — the API secret is shown only once.') }}
             <dl class="kv" style="margin-top: .5rem">
-                <dt>Merchant ID</dt><dd class="mono">{{ $nm['code'] }}</dd>
-                <dt>Portal username</dt><dd class="mono">{{ $nm['username'] }}</dd>
+                <dt>{{ __('Merchant ID') }}</dt><dd class="mono">{{ $nm['code'] }}</dd>
+                <dt>{{ __('Portal username') }}</dt><dd class="mono">{{ $nm['username'] }}</dd>
             </dl>
-            <div style="margin-top: .6rem; font-weight: 600">API secret</div>
+            <div style="margin-top: .6rem; font-weight: 600">{{ __('API secret') }}</div>
             <div class="secret-box">{{ session('new_secret') }}</div>
         </div>
     @endif
 
     @if ($canReview && $pendingCount > 0)
-        <div class="alert alert--warning"><strong>{{ $pendingCount }} request(s) awaiting review.</strong></div>
+        <div class="alert alert--warning"><strong>{{ $pendingCount }} {{ __('request(s) awaiting review.') }}</strong></div>
     @endif
 
     <div class="card">
@@ -35,13 +35,13 @@
             <table>
                 <thead>
                 <tr>
-                    <th>Ref</th>
-                    @if ($canReview)<th>Agent</th>@endif
-                    <th>Merchant</th>
-                    <th>Login</th>
-                    <th class="num">Rates</th>
-                    <th>Submitted</th>
-                    <th>Status</th>
+                    <th>{{ __('Ref') }}</th>
+                    @if ($canReview)<th>{{ __('Agent') }}</th>@endif
+                    <th>{{ __('Merchant') }}</th>
+                    <th>{{ __('Login') }}</th>
+                    <th class="num">{{ __('Rates') }}</th>
+                    <th>{{ __('Submitted') }}</th>
+                    <th>{{ __('Status') }}</th>
                     <th></th>
                 </tr>
                 </thead>
@@ -56,12 +56,12 @@
                             @if ($req->note)<div class="muted" style="font-size: .75rem">“{{ $req->note }}”</div>@endif
                         </td>
                         <td class="mono">{{ $req->username }}</td>
-                        <td class="num nowrap">In {{ rtrim(rtrim(number_format((float) $req->payin_rate, 2), '0'), '.') ?: '0' }}% · Out {{ rtrim(rtrim(number_format((float) $req->payout_rate, 2), '0'), '.') ?: '0' }}%</td>
-                        <td class="nowrap">{{ $req->created_at->timezone('Asia/Karachi')->format('d M, H:i') }}</td>
+                        <td class="num nowrap">{{ __('In') }} {{ rtrim(rtrim(number_format((float) $req->payin_rate, 2), '0'), '.') ?: '0' }}{{ __('% · Out') }} {{ rtrim(rtrim(number_format((float) $req->payout_rate, 2), '0'), '.') ?: '0' }}%</td>
+                        <td class="nowrap">{{ $req->created_at->timezone('Asia/Karachi')->format('m-d H:i') }}</td>
                         <td>
                             <span class="badge badge--{{ ['pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger'][$req->status] }}">{{ $req->statusLabel() }}</span>
                             @if ($req->status !== 'pending')
-                                <div class="muted" style="font-size: .75rem">{{ $req->reviewed_at?->timezone('Asia/Karachi')->format('d M, H:i') }}{{ $req->reviewer ? ' · '.$req->reviewer->name : '' }}</div>
+                                <div class="muted" style="font-size: .75rem">{{ $req->reviewed_at?->timezone('Asia/Karachi')->format('m-d H:i') }}{{ $req->reviewer ? ' · '.$req->reviewer->name : '' }}</div>
                                 @if ($req->admin_note)<div class="muted" style="font-size: .75rem">{{ $req->admin_note }}</div>@endif
                                 @if ($req->merchant)<div class="muted mono" style="font-size: .75rem">{{ $req->merchant->merchant_code }}</div>@endif
                             @endif
@@ -69,18 +69,18 @@
                         <td class="text-right nowrap">
                             @if ($canReview && $req->isPending())
                                 <details class="payout-actions">
-                                    <summary class="btn btn--sm btn--primary">Approve</summary>
+                                    <summary class="btn btn--sm btn--primary">{{ __('Approve') }}</summary>
                                     <form method="POST" action="{{ route('admin.requests.approve', $req) }}" class="payout-pop"
-                                          onsubmit="return confirm('Create this merchant account and portal login?')">
+                                          onsubmit="return confirm(@js(__('Create this merchant account and portal login?')))">
                                         @csrf
-                                        <input type="text" name="admin_note" placeholder="Note (optional)" maxlength="255">
-                                        <button type="submit" class="btn btn--sm btn--primary">Create merchant</button>
+                                        <input type="text" name="admin_note" placeholder="{{ __('Note (optional)') }}" maxlength="255">
+                                        <button type="submit" class="btn btn--sm btn--primary">{{ __('Create merchant') }}</button>
                                     </form>
                                 </details>
                                 <form method="POST" action="{{ route('admin.requests.reject', $req) }}" class="inline-form"
-                                      onsubmit="return confirm('Reject this request?')">
+                                      onsubmit="return confirm(@js(__('Reject this request?')))">
                                     @csrf
-                                    <button type="submit" class="btn btn--sm btn--danger">Reject</button>
+                                    <button type="submit" class="btn btn--sm btn--danger">{{ __('Reject') }}</button>
                                 </form>
                             @else
                                 <span class="muted">—</span>
@@ -88,7 +88,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $canReview ? 8 : 7 }}" class="empty">No requests yet.@if ($canSubmit) <a href="{{ route('admin.requests.create') }}">Submit one</a>.@endif</td></tr>
+                    <tr><td colspan="{{ $canReview ? 8 : 7 }}" class="empty">{{ __('No requests yet.') }}@if ($canSubmit) <a href="{{ route('admin.requests.create') }}">{{ __('Submit one') }}</a>.@endif</td></tr>
                 @endforelse
                 </tbody>
             </table>

@@ -345,7 +345,7 @@ class PortalController extends Controller
 
         Audit::log('merchant.portal_secret_revealed', $merchant, byAdmin: false);
 
-        return redirect()->to(route('merchant.dashboard').'#credentials')->with('revealed_secret', $merchant->api_secret);
+        return redirect()->to(route('merchant.developer').'#credentials')->with('revealed_secret', $merchant->api_secret);
     }
 
     public function rotateSecret(Request $request): RedirectResponse
@@ -359,7 +359,7 @@ class PortalController extends Controller
 
         Audit::log('merchant.portal_secret_rotated', $merchant, byAdmin: false);
 
-        return redirect()->to(route('merchant.dashboard').'#credentials')
+        return redirect()->to(route('merchant.developer').'#credentials')
             ->with('revealed_secret', $secret)
             ->with('success', __('New API secret created. The old one stopped working; update your website now.'));
     }
@@ -395,14 +395,14 @@ class PortalController extends Controller
         $merchant = $this->merchant($request);
 
         if (! $client->botUsername()) {
-            return redirect()->to(route('merchant.dashboard').'#telegram')
+            return redirect()->to(route('merchant.account').'#telegram')
                 ->with('error', __('Telegram is not set up yet. Please ask the gateway admin.'));
         }
 
         $token = $links->createToken($merchant);
         Audit::log('merchant.telegram_connect_started', $merchant, byAdmin: false);
 
-        return redirect()->to(route('merchant.dashboard').'#telegram')
+        return redirect()->to(route('merchant.account').'#telegram')
             ->with('telegram_link', $links->deepLink($token));
     }
 
@@ -412,7 +412,7 @@ class PortalController extends Controller
         $links->unbind($merchant);
         Audit::log('merchant.telegram_disconnected', $merchant, byAdmin: false);
 
-        return redirect()->to(route('merchant.dashboard').'#telegram')
+        return redirect()->to(route('merchant.account').'#telegram')
             ->with('success', __('Telegram disconnected. You will no longer receive notifications there.'));
     }
 
@@ -612,6 +612,12 @@ class PortalController extends Controller
     public function account(Request $request): View
     {
         return view('merchant.account', ['merchant' => $this->merchant($request)]);
+    }
+
+    /** API credentials, endpoints and the IP allowlist (moved off the dashboard). */
+    public function developer(Request $request): View
+    {
+        return view('merchant.developer', ['merchant' => $this->merchant($request)]);
     }
 
     /**

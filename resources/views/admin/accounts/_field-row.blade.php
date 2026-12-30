@@ -10,15 +10,15 @@
             <input type="text" name="fields[{{ $row['tag'] }}]" value="{{ old('fields.'.$row['tag'], $row['value']) }}"
                    maxlength="{{ $editable[$row['tag']]['max'] + 10 }}" class="mono" aria-label="{{ $row['name'] }}"
                    @if ($editable[$row['tag']]['required']) required @endif>
-            <div class="hint">{{ $editable[$row['tag']]['help'] }}@unless ($row['present']) Not in this QR yet.@endunless</div>
+            <div class="hint">{{ $editable[$row['tag']]['help'] }}@unless ($row['present']) {{ __('Not in this QR yet.') }}@endunless</div>
         @elseif ($row['children'])
-            <span class="muted">template, {{ count($row['children']) }} sub-field(s) below</span>
+            <span class="muted">{{ __('template,') }} {{ count($row['children']) }} {{ __('sub-field(s) below') }}</span>
         @elseif ($row['present'])
             <span class="mono">{{ $row['value'] }}</span>
             <span class="muted" style="font-size: .75rem">({{ mb_strlen($row['value']) }})</span>
         @else
-            <span class="muted">not in this QR</span>
+            <span class="muted">{{ __('not in this QR') }}</span>
         @endif
     </td>
-    <td><span class="badge badge--{{ $badge }}">{{ $label }}</span></td>
+    <td><span class="badge badge--{{ $badge }}">{{ __($label) }}</span></td>
 </tr>

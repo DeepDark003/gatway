@@ -52,12 +52,12 @@ class PayoutController extends Controller
         ]);
 
         if (! $this->payouts->markPaid($payout, $request->user(), $data['reference'] ?? null, $data['admin_note'] ?? null)) {
-            return back()->with('error', 'This payout is no longer pending.');
+            return back()->with('error', __('This payout is no longer pending.'));
         }
 
         Audit::log('payout.paid', $payout, [], ['payout' => $payout->payout_ref, 'amount' => $payout->amount, 'reference' => $data['reference'] ?? null]);
 
-        return back()->with('success', "Payout {$payout->payout_ref} marked as paid.");
+        return back()->with('success', __('Payout :ref marked as paid.', ['ref' => $payout->payout_ref]));
     }
 
     public function reject(Request $request, Payout $payout): RedirectResponse
@@ -65,11 +65,11 @@ class PayoutController extends Controller
         $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:255']]);
 
         if (! $this->payouts->reject($payout, $request->user(), $data['admin_note'] ?? null)) {
-            return back()->with('error', 'This payout is no longer pending.');
+            return back()->with('error', __('This payout is no longer pending.'));
         }
 
         Audit::log('payout.rejected', $payout, [], ['payout' => $payout->payout_ref, 'amount' => $payout->amount]);
 
-        return back()->with('success', "Payout {$payout->payout_ref} rejected; the amount returned to the merchant's balance.");
+        return back()->with('success', __("Payout :ref rejected; the amount returned to the merchant's balance.", ['ref' => $payout->payout_ref]));
     }
 }

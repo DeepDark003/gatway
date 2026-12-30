@@ -2,48 +2,48 @@
 @php($method = old('method', 'image'))
 <div class="qr-source" data-qr-source>
     <div class="form-row">
-        <label>How do you want to add the QR?</label>
+        <label>{{ __('How do you want to add the QR?') }}</label>
         <div class="segmented" role="radiogroup">
-            <label @class(['active' => $method === 'image'])><input type="radio" name="method" value="image" @checked($method === 'image')> <x-icon name="qr" :size="16" /> Upload QR image</label>
-            <label @class(['active' => $method === 'text'])><input type="radio" name="method" value="text" @checked($method === 'text')> <x-icon name="code" :size="16" /> Paste QR text</label>
-            <label @class(['active' => $method === 'iban'])><input type="radio" name="method" value="iban" @checked($method === 'iban')> <x-icon name="wallet" :size="16" /> Add by IBAN</label>
+            <label @class(['active' => $method === 'image'])><input type="radio" name="method" value="image" @checked($method === 'image')> <x-icon name="qr" :size="16" /> {{ __('Upload QR image') }}</label>
+            <label @class(['active' => $method === 'text'])><input type="radio" name="method" value="text" @checked($method === 'text')> <x-icon name="code" :size="16" /> {{ __('Paste QR text') }}</label>
+            <label @class(['active' => $method === 'iban'])><input type="radio" name="method" value="iban" @checked($method === 'iban')> <x-icon name="wallet" :size="16" /> {{ __('Add by IBAN') }}</label>
         </div>
     </div>
 
     <div class="form-row" data-for="image text">
-        <label for="provider">Provider</label>
+        <label for="provider">{{ __('Provider') }}</label>
         <select id="provider" name="provider">
-            <option value="auto" @selected(old('provider', $selectedProvider ?? 'auto') === 'auto')>Auto-detect (recommended)</option>
+            <option value="auto" @selected(old('provider', $selectedProvider ?? 'auto') === 'auto')>{{ __('Auto-detect (recommended)') }}</option>
             @foreach ($providers as $key => $name)
                 <option value="{{ $key }}" @selected(old('provider', $selectedProvider ?? null) === $key)>{{ $name }}</option>
             @endforeach
         </select>
-        <div class="hint">Auto-detect tries every supported format and keeps the one that verifies.</div>
+        <div class="hint">{{ __('Auto-detect tries every supported format and keeps the one that verifies.') }}</div>
     </div>
 
     <div class="form-row" data-for="image">
-        <label for="qr_image">QR code image</label>
+        <label for="qr_image">{{ __('QR code image') }}</label>
         <input id="qr_image" type="file" name="qr_image" accept="image/png,image/jpeg,image/gif,image/webp">
-        <div class="hint">PNG, JPG, GIF or WEBP, up to 4 MB. If a big logo in the middle makes it unreadable, use "Paste QR text" or "Add by IBAN".</div>
+        <div class="hint">{{ __('PNG, JPG, GIF or WEBP, up to 4 MB. If a big logo in the middle makes it unreadable, use "Paste QR text" or "Add by IBAN".') }}</div>
     </div>
 
     <div class="form-row" data-for="text">
-        <label for="qr_text">QR text</label>
+        <label for="qr_text">{{ __('QR text') }}</label>
         <textarea id="qr_text" name="qr_text" rows="3" class="mono" placeholder="000202010211020200…">{{ old('qr_text') }}</textarea>
-        <div class="hint">Scan the QR with your phone camera or Google Lens, tap "copy text" and paste it here. It is verified exactly like an uploaded image (format + checksum).</div>
+        <div class="hint">{{ __('Scan the QR with your phone camera or Google Lens, tap "copy text" and paste it here. It is verified exactly like an uploaded image (format + checksum).') }}</div>
     </div>
 
     <div data-for="iban">
         <div class="form-row">
             <label for="iban">IBAN</label>
-            <input id="iban" type="text" name="iban" value="{{ old('iban') }}" maxlength="40" class="mono" placeholder="PK36JCMA0000000000000000">
-            <div class="hint">The 24-character IBAN of the JazzCash, easypaisa or bank account (in the app: My Account / IBAN). Check digits are verified.</div>
+            <input id="iban" type="text" name="iban" value="{{ old('iban') }}" maxlength="40" class="mono" placeholder="{{ __('PK36JCMA0000000000000000') }}">
+            <div class="hint">{{ __('The 24-character IBAN of the JazzCash, easypaisa or bank account (in the app: My Account / IBAN). Check digits are verified.') }}</div>
         </div>
         <div class="form-row">
-            <label for="bank_name">Bank / wallet name (optional)</label>
-            <input id="bank_name" type="text" name="bank_name" value="{{ old('bank_name') }}" maxlength="25" placeholder="e.g. JazzCash">
+            <label for="bank_name">{{ __('Bank / wallet name (optional)') }}</label>
+            <input id="bank_name" type="text" name="bank_name" value="{{ old('bank_name') }}" maxlength="25" placeholder="{{ __('e.g. JazzCash') }}">
         </div>
-        <p class="hint mt-0">A standard Raast P2P QR is built for this IBAN, the same layout banking apps issue. Every payment then gets its own dynamic QR with the amount and expiry.</p>
+        <p class="hint mt-0">{{ __('A standard Raast P2P QR is built for this IBAN, the same layout banking apps issue. Every payment then gets its own dynamic QR with the amount and expiry.') }}</p>
     </div>
 </div>
 

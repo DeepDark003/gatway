@@ -62,7 +62,7 @@ class MerchantController extends Controller
         return $this->withTelegram(redirect()->route('admin.merchants.show', $merchant)
             ->with('new_secret', $secret)
             ->with('new_portal_password', $portalPassword)
-            ->with('success', 'Merchant created. Copy the API secret now; it will not be shown again.'
+            ->with('success', __('Merchant created. Copy the API secret now; it will not be shown again.')
                 .($tg['ok'] && $tg['message'] ? ' '.$tg['message'] : '')), $tg);
     }
 
@@ -103,7 +103,7 @@ class MerchantController extends Controller
 
         return $this->withTelegram(redirect()->route('admin.merchants.show', $merchant)
             ->with('new_portal_password', $portalPassword)
-            ->with('success', 'Merchant updated.'.($tg['ok'] && $tg['message'] ? ' '.$tg['message'] : '')), $tg);
+            ->with('success', __('Merchant updated.').($tg['ok'] && $tg['message'] ? ' '.$tg['message'] : '')), $tg);
     }
 
     /**
@@ -161,7 +161,7 @@ class MerchantController extends Controller
 
         return redirect()->route('admin.merchants.show', $merchant)
             ->with('new_secret', $secret)
-            ->with('success', 'API secret rotated. The old secret stopped working immediately.');
+            ->with('success', __('API secret rotated. The old secret stopped working immediately.'));
     }
 
     public function toggle(Merchant $merchant): RedirectResponse
@@ -174,7 +174,7 @@ class MerchantController extends Controller
 
         Audit::log($merchant->is_active ? 'merchant.enabled' : 'merchant.disabled', $merchant);
 
-        return back()->with('success', $merchant->is_active ? 'Merchant enabled.' : 'Merchant disabled; its API key and portal login are rejected.');
+        return back()->with('success', $merchant->is_active ? __('Merchant enabled.') : __('Merchant disabled; its API key and portal login are rejected.'));
     }
 
     /**
@@ -183,7 +183,7 @@ class MerchantController extends Controller
     public function resetPortalPassword(Merchant $merchant): RedirectResponse
     {
         if (! $merchant->username) {
-            return back()->with('error', 'Set a portal username first (Edit merchant).');
+            return back()->with('error', __('Set a portal username first (Edit merchant).'));
         }
 
         $password = $this->applyPortalPassword($merchant, null, true);
@@ -193,7 +193,7 @@ class MerchantController extends Controller
 
         return redirect()->route('admin.merchants.show', $merchant)
             ->with('new_portal_password', $password)
-            ->with('success', 'New portal password generated. Old sessions were signed out.');
+            ->with('success', __('New portal password generated. Old sessions were signed out.'));
     }
 
     public function testPayIn(Request $request, Merchant $merchant, PayInTester $tester): RedirectResponse

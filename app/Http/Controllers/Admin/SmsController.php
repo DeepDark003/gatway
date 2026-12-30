@@ -84,7 +84,7 @@ class SmsController extends Controller
             'senders' => $senders,
         ]);
 
-        return redirect()->route('admin.sms.devices')->with('success', 'SMS auto-verification settings saved.');
+        return redirect()->route('admin.sms.devices')->with('success', __('SMS auto-verification settings saved.'));
     }
 
     public function storeDevice(Request $request): RedirectResponse
@@ -100,7 +100,7 @@ class SmsController extends Controller
         return redirect()->route('admin.sms.devices')
             ->with('new_device_key', $key)
             ->with('new_device_name', $device->name)
-            ->with('success', 'Device added. Enter the server URL and this key in the app; the key is shown only once.');
+            ->with('success', __('Device added. Enter the server URL and this key in the app; the key is shown only once.'));
     }
 
     public function toggleDevice(SmsDevice $device): RedirectResponse
@@ -108,7 +108,7 @@ class SmsController extends Controller
         $device->forceFill(['is_active' => ! $device->is_active])->save();
         Audit::log($device->is_active ? 'sms_device.enabled' : 'sms_device.disabled', $device);
 
-        return back()->with('success', $device->is_active ? 'Device enabled.' : 'Device disabled; it can no longer send SMS.');
+        return back()->with('success', $device->is_active ? __('Device enabled.') : __('Device disabled; it can no longer send SMS.'));
     }
 
     public function rotateDevice(SmsDevice $device): RedirectResponse
@@ -121,7 +121,7 @@ class SmsController extends Controller
         return redirect()->route('admin.sms.devices')
             ->with('new_device_key', $key)
             ->with('new_device_name', $device->name)
-            ->with('success', 'New key generated. The old key stopped working; update it in the app.');
+            ->with('success', __('New key generated. The old key stopped working; update it in the app.'));
     }
 
     public function downloadApp(): BinaryFileResponse

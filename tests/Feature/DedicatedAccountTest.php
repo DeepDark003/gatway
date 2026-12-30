@@ -81,7 +81,7 @@ class DedicatedAccountTest extends TestCase
             ->assertRedirect(route('admin.merchants.show', $vip));
         $this->assertSame([$vip->id, $vip->id], [$a1->fresh()->merchant_id, $a2->fresh()->merchant_id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'merchant.accounts_reserved', 'auditable_id' => $vip->id]);
-        $this->get(route('admin.merchants.show', $vip))->assertSee('this merchant\'s payments use only these accounts', false);
+        $this->get(route('admin.merchants.show', $vip))->assertSee('this merchant\'s payments use only these accounts');
         $this->get(route('admin.accounts.index'))->assertSee('Reserved · VIP Shop');
 
         // Untick one: it goes back to the shared pool.

@@ -6,11 +6,11 @@
     @php($canManage = auth()->user()->hasPermission('transactions.manage'))
     <div class="page-head">
         <div>
-            <h1>Transactions</h1>
-            <p>Every payment request, its status and verification.</p>
+            <h1>{{ __('Transactions') }}</h1>
+            <p>{{ __('Every payment request, its status and verification.') }}</p>
         </div>
         <div class="actions">
-            <a href="{{ route('admin.transactions.export', request()->query()) }}" class="btn">Export CSV</a>
+            <a href="{{ route('admin.transactions.export', request()->query()) }}" class="btn">{{ __('Export CSV') }}</a>
         </div>
     </div>
 
@@ -18,55 +18,55 @@
         <div class="card-body">
             <form method="GET" class="filters">
                 <div class="form-row">
-                    <label for="q">Search</label>
-                    <input id="q" type="text" name="q" value="{{ request('q') }}" placeholder="ID, order, ref or mobile number">
+                    <label for="q">{{ __('Search') }}</label>
+                    <input id="q" type="text" name="q" value="{{ request('q') }}" placeholder="{{ __('ID, order, ref or mobile number') }}">
                 </div>
                 <div class="form-row">
-                    <label for="status">Status</label>
+                    <label for="status">{{ __('Status') }}</label>
                     <select id="status" name="status">
-                        <option value="">All</option>
+                        <option value="">{{ __('All') }}</option>
                         @foreach ($statuses as $status)
-                            <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>
+                            <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ __($status->label()) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="form-row">
-                    <label for="merchant_id">Merchant</label>
+                    <label for="merchant_id">{{ __('Merchant') }}</label>
                     <select id="merchant_id" name="merchant_id">
-                        <option value="">All</option>
+                        <option value="">{{ __('All') }}</option>
                         @foreach ($merchants as $id => $name)
                             <option value="{{ $id }}" @selected((string) request('merchant_id') === (string) $id)>{{ $name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="form-row">
-                    <label for="account_id">Account</label>
+                    <label for="account_id">{{ __('Account') }}</label>
                     <select id="account_id" name="account_id">
-                        <option value="">All</option>
+                        <option value="">{{ __('All') }}</option>
                         @foreach ($accounts as $id => $name)
                             <option value="{{ $id }}" @selected((string) request('account_id') === (string) $id)>{{ $name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="form-row">
-                    <label for="method">Verified via</label>
+                    <label for="method">{{ __('Verified via') }}</label>
                     <select id="method" name="method">
-                        <option value="">Any</option>
+                        <option value="">{{ __('Any') }}</option>
                         @foreach ($methods as $key => $label)
-                            <option value="{{ $key }}" @selected(request('method') === $key)>{{ $label }}</option>
+                            <option value="{{ $key }}" @selected(request('method') === $key)>{{ __($label) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="form-row">
-                    <label for="from">From</label>
+                    <label for="from">{{ __('From') }}</label>
                     <input id="from" type="date" name="from" value="{{ request('from') }}">
                 </div>
                 <div class="form-row">
-                    <label for="to">To</label>
+                    <label for="to">{{ __('To') }}</label>
                     <input id="to" type="date" name="to" value="{{ request('to') }}">
                 </div>
-                <button type="submit" class="btn btn--primary">Filter</button>
-                <a href="{{ route('admin.transactions.index') }}" class="btn">Reset</a>
+                <button type="submit" class="btn btn--primary">{{ __('Filter') }}</button>
+                <a href="{{ route('admin.transactions.index') }}" class="btn">{{ __('Reset') }}</a>
             </form>
         </div>
     </div>
@@ -76,17 +76,17 @@
             <table>
                 <thead>
                 <tr>
-                    <th>Transaction</th>
-                    <th>Order</th>
-                    <th>Merchant</th>
-                    <th>Account</th>
-                    <th class="num">Amount</th>
-                    <th>Status</th>
-                    <th>Verified via</th>
-                    <th>Payer number</th>
-                    <th>Created</th>
-                    <th>Paid</th>
-                    @if ($canManage)<th>Actions</th>@endif
+                    <th>{{ __('Transaction') }}</th>
+                    <th>{{ __('Order') }}</th>
+                    <th>{{ __('Merchant') }}</th>
+                    <th>{{ __('Account') }}</th>
+                    <th class="num">{{ __('Amount') }}</th>
+                    <th>{{ __('Status') }}</th>
+                    <th>{{ __('Verified via') }}</th>
+                    <th>{{ __('Payer number') }}</th>
+                    <th>{{ __('Created') }}</th>
+                    <th>{{ __('Paid') }}</th>
+                    @if ($canManage)<th>{{ __('Actions') }}</th>@endif
                 </tr>
                 </thead>
                 <tbody>
@@ -101,16 +101,16 @@
                         <td>{{ $payment->merchant?->name }}</td>
                         <td>{{ $payment->account?->name ?? '—' }}</td>
                         <td class="num">{{ $payment->currency }} {{ number_format($payment->amount, 2) }}</td>
-                        <td><span class="badge badge--{{ $payment->status->value }}">{{ $payment->status->label() }}</span></td>
+                        <td><span class="badge badge--{{ $payment->status->value }}">{{ __($payment->status->label()) }}</span></td>
                         <td class="nowrap">
                             @if ($method === 'sms')<span class="badge badge--success">SMS</span>
-                            @elseif ($method === 'admin')<span class="badge badge--info">Admin</span>
+                            @elseif ($method === 'admin')<span class="badge badge--info">{{ __('Admin') }}</span>
                             @elseif ($method === 'api')<span class="badge badge--info">API</span>
                             @else <span class="muted">—</span>@endif
                         </td>
                         <td class="mono nowrap">{{ $payment->payer_phone ?? $payment->claimed_phone ?? '—' }}</td>
-                        <td class="nowrap">{{ $payment->created_at->format('d M, H:i:s') }}</td>
-                        <td class="nowrap muted">{{ $payment->paid_at?->format('d M, H:i:s') ?? '—' }}</td>
+                        <td class="nowrap">{{ $payment->created_at->format('m-d H:i:s') }}</td>
+                        <td class="nowrap muted">{{ $payment->paid_at?->format('m-d H:i:s') ?? '—' }}</td>
                         @if ($canManage)
                             <td class="nowrap">
                                 <div class="actions" style="flex-wrap: nowrap">
@@ -118,17 +118,17 @@
                                         <form method="POST" action="{{ route('admin.transactions.paid', $payment) }}" class="inline-form"
                                               data-confirm="Approve {{ $payment->transaction_id }}: confirm that {{ $payment->currency }} {{ number_format($payment->amount, 2) }} was received?">
                                             @csrf
-                                            <button type="submit" class="btn btn--sm btn--primary" title="Approve (mark paid)">Approve</button>
+                                            <button type="submit" class="btn btn--sm btn--primary" title="{{ __('Approve (mark paid)') }}">{{ __('Approve') }}</button>
                                         </form>
                                     @endif
                                     @if ($payment->status->value === 'paid')
                                         {{-- Reversing a paid payment needs a reason: done on the detail page. --}}
-                                        <a href="{{ route('admin.transactions.show', $payment) }}#review" class="btn btn--sm btn--danger" title="Rejecting a paid payment needs a reason">Reject…</a>
+                                        <a href="{{ route('admin.transactions.show', $payment) }}#review" class="btn btn--sm btn--danger" title="{{ __('Rejecting a paid payment needs a reason') }}">{{ __('Reject…') }}</a>
                                     @elseif ($payment->status->value !== 'failed')
                                         <form method="POST" action="{{ route('admin.transactions.failed', $payment) }}" class="inline-form"
                                               data-confirm="Reject {{ $payment->transaction_id }} ({{ $payment->currency }} {{ number_format($payment->amount, 2) }})?">
                                             @csrf
-                                            <button type="submit" class="btn btn--sm btn--danger" title="Reject (mark failed)">Reject</button>
+                                            <button type="submit" class="btn btn--sm btn--danger" title="{{ __('Reject (mark failed)') }}">{{ __('Reject') }}</button>
                                         </form>
                                     @endif
                                 </div>
@@ -136,7 +136,7 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $canManage ? 11 : 10 }}" class="empty">No transactions match these filters.</td></tr>
+                    <tr><td colspan="{{ $canManage ? 11 : 10 }}" class="empty">{{ __('No transactions match these filters.') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

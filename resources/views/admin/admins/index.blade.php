@@ -5,10 +5,10 @@
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Staff &amp; roles</h1>
-            <p>Super admins, managers and agents who can sign in to this panel, and what each can do.</p>
+            <h1>{{ __('Staff & roles') }}</h1>
+            <p>{{ __('Super admins, managers and agents who can sign in to this panel, and what each can do.') }}</p>
         </div>
-        <a href="{{ route('admin.admins.create') }}" class="btn btn--primary"><x-icon name="plus" :size="16" /> Add staff</a>
+        <a href="{{ route('admin.admins.create') }}" class="btn btn--primary"><x-icon name="plus" :size="16" /> {{ __('Add staff') }}</a>
     </div>
 
     <div class="card">
@@ -16,13 +16,13 @@
             <table>
                 <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Role</th>
-                    <th>Supervisor</th>
-                    <th>Access</th>
-                    <th>Pay</th>
-                    <th>Last sign-in</th>
-                    <th>State</th>
+                    <th>{{ __('Name') }}</th>
+                    <th>{{ __('Role') }}</th>
+                    <th>{{ __('Supervisor') }}</th>
+                    <th>{{ __('Access') }}</th>
+                    <th>{{ __('Pay') }}</th>
+                    <th>{{ __('Last sign-in') }}</th>
+                    <th>{{ __('State') }}</th>
                     <th></th>
                 </tr>
                 </thead>
@@ -33,13 +33,13 @@
                             <strong>{{ $u->name }}</strong>
                             <div class="muted">{{ $u->email }}</div>
                         </td>
-                        <td><span class="badge badge--{{ $u->isAdminLevel() ? 'active' : ($u->isManager() ? 'warning' : 'inactive') }}">{{ $u->roleLabel() }}</span></td>
+                        <td><span class="badge badge--{{ $u->isAdminLevel() ? 'active' : ($u->isManager() ? 'warning' : 'inactive') }}">{{ __($u->roleLabel()) }}</span></td>
                         <td>{{ $u->parent?->name ?? '—' }}</td>
                         <td>
                             @if ($u->isSuperAdmin())
-                                <span class="muted">Full access</span>
+                                <span class="muted">{{ __('Full access') }}</span>
                             @else
-                                {{ count($u->permissions ?? []) }} permission(s)
+                                {{ count($u->permissions ?? []) }} {{ __('permission(s)') }}
                             @endif
                         </td>
                         <td class="nowrap">
@@ -50,17 +50,17 @@
                             {{ $bits ? implode(' · ', $bits) : '—' }}
                         </td>
                         <td class="nowrap">
-                            {{ $u->last_login_at?->diffForHumans() ?? 'Never' }}
+                            {{ $u->last_login_at?->diffForHumans() ?? __('Never') }}
                             @if ($u->last_login_ip)<div class="muted mono">{{ $u->last_login_ip }}</div>@endif
                         </td>
-                        <td><span class="badge badge--{{ $u->is_active ? 'active' : 'inactive' }}">{{ $u->is_active ? 'Active' : 'Disabled' }}</span></td>
+                        <td><span class="badge badge--{{ $u->is_active ? 'active' : 'inactive' }}">{{ $u->is_active ? __('Active') : __('Disabled') }}</span></td>
                         <td class="text-right nowrap">
-                            <a href="{{ route('admin.staff-activity.index', ['user_id' => $u->id]) }}" class="btn btn--sm">Activity</a>
-                            <a href="{{ route('admin.admins.edit', $u) }}" class="btn btn--sm">Edit</a>
+                            <a href="{{ route('admin.staff-activity.index', ['user_id' => $u->id]) }}" class="btn btn--sm">{{ __('Activity') }}</a>
+                            <a href="{{ route('admin.admins.edit', $u) }}" class="btn btn--sm">{{ __('Edit') }}</a>
                             @unless ($u->is(auth()->user()))
                                 <form method="POST" action="{{ route('admin.admins.toggle', $u) }}" class="inline-form">
                                     @csrf
-                                    <button type="submit" class="btn btn--sm {{ $u->is_active ? 'btn--danger' : '' }}">{{ $u->is_active ? 'Disable' : 'Enable' }}</button>
+                                    <button type="submit" class="btn btn--sm {{ $u->is_active ? 'btn--danger' : '' }}">{{ $u->is_active ? __('Disable') : __('Enable') }}</button>
                                 </form>
                             @endunless
                         </td>
