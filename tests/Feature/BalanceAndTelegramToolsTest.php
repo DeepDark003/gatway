@@ -26,7 +26,8 @@ class BalanceAndTelegramToolsTest extends TestCase
 
     private function staff(array $permissions, array $limits = []): User
     {
-        return User::factory()->staff('admin', $permissions)->create(['is_active' => true, 'limits' => $limits ?: null]);
+        // These tests are about permissions, not whose data it is: see everyone's.
+        return User::factory()->staff('admin', [...$permissions, 'data.all'])->create(['is_active' => true, 'limits' => $limits ?: null]);
     }
 
     private function linkedMerchant(array $attributes = []): Merchant

@@ -124,7 +124,7 @@ class StaffActivityTest extends TestCase
 
     public function test_staff_with_view_logs_do_not_see_their_own_audit_entries_or_sign_ins(): void
     {
-        $viewer = $this->staff('admin', ['logs.view']);
+        $viewer = $this->staff('admin', ['logs.view', 'data.all']);
         $other = $this->staff('manager', ['merchants.view']);
 
         $this->actingAs($viewer);

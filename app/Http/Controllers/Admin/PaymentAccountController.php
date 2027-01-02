@@ -16,6 +16,7 @@ use App\Payments\Raast\Iban;
 use App\Support\AccountLimits;
 use App\Support\Audit;
 use App\Support\Channels;
+use App\Support\DataScope;
 use App\Support\LocalTime;
 use App\Telegram\TelegramNotifier;
 use Closure;
@@ -37,8 +38,10 @@ class PaymentAccountController extends Controller
             ->where('status', PaymentStatus::Paid->value)
             ->where('created_at', '>=', LocalTime::startOfDay());
 
+        $scope = DataScope::current();
+
         return view('admin.accounts.index', [
-            'accounts' => PaymentAccount::query()
+            'accounts' => $scope->accounts(PaymentAccount::query())
                 ->with(['merchant:id,name', 'creator:id,name'])
                 ->withCount(['payments as paid_today' => $todayPaid])
                 ->withSum(['payments as volume_today' => $todayPaid], 'amount')
@@ -46,9 +49,9 @@ class PaymentAccountController extends Controller
                 ->orderBy('priority')
                 ->orderBy('id')
                 ->paginate(25),
-            'usableCount' => PaymentAccount::query()->usable()->get()->filter->canAccept()->count(),
-            'channels' => $channels->overview(),
-            'pendingApproval' => PaymentAccount::query()->where('approval_status', 'pending')->count(),
+            'usableCount' => $scope->accounts(PaymentAccount::query())->usable()->get()->filter->canAccept()->count(),
+            'channels' => $channels->overview($scope->all() ? null : $scope->accounts(PaymentAccount::query())->get()),
+            'pendingApproval' => $scope->accounts(PaymentAccount::query())->where('approval_status', 'pending')->count(),
         ]);
     }
 
@@ -268,7 +271,7 @@ class PaymentAccountController extends Controller
         return view('admin.accounts.edit', [
             'account' => $account,
             'channels' => $channels->names(),
-            'devices' => SmsDevice::query()->orderBy('name')->get(['id', 'name', 'is_active']),
+            'devices' => DataScope::current()->devices(SmsDevice::query())->orderBy('name')->get(['id', 'name', 'is_active']),
             'qrModes' => $this->providers->qrModes($account->provider),
             'defaultQrMode' => $this->providers->defaultQrMode($account->provider),
         ]);
@@ -284,7 +287,11 @@ class PaymentAccountController extends Controller
             'priority' => ['required', 'integer', 'min:1', 'max:1000'],
             'daily_limit' => ['nullable', 'numeric', 'min:0'],
             'monthly_limit' => ['nullable', 'numeric', 'min:0'],
-            'sms_device_id' => ['nullable', 'integer', 'exists:sms_devices,id'],
+            'sms_device_id' => ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail) {
+                if (! DataScope::current()->devices(SmsDevice::query())->whereKey($value)->exists()) {
+                    $fail(__('Choose one of your SMS phones.'));
+                }
+            }],
             'qr_mode' => $qrModes === [] ? ['prohibited'] : ['nullable', 'string', Rule::in($qrModes)],
         ]);
 

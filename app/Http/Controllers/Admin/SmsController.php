@@ -7,6 +7,7 @@ use App\Models\PaymentAccount;
 use App\Models\SmsDevice;
 use App\Models\SmsMessage;
 use App\Support\Audit;
+use App\Support\DataScope;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,8 +30,10 @@ class SmsController extends Controller
             'to' => ['nullable', 'date'],
         ]);
 
+        $scope = DataScope::for($request->user());
+
         return view('admin.sms.index', [
-            'messages' => SmsMessage::query()
+            'messages' => $scope->messages(SmsMessage::query())
                 ->with('device')
                 ->when($request->input('device_id'), fn ($q, $id) => $q->where('sms_device_id', $id))
                 ->when($request->input('sender'), fn ($q, $sender) => $q->where('sender', 'like', '%'.$sender.'%'))
@@ -41,16 +44,18 @@ class SmsController extends Controller
                 ->latest('id')
                 ->paginate(50)
                 ->withQueryString(),
-            'devices' => SmsDevice::query()->orderBy('name')->pluck('name', 'id'),
+            'devices' => $scope->devices(SmsDevice::query())->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
-    public function devices(Settings $settings): View
+    public function devices(Request $request, Settings $settings): View
     {
+        $scope = DataScope::for($request->user());
+
         return view('admin.sms.devices', [
-            'devices' => SmsDevice::query()->withCount('messages')->with('accounts:id,name,sms_device_id')->orderBy('name')->get(),
-            'unlinkedAccounts' => PaymentAccount::query()->whereNull('sms_device_id')->orderBy('name')->pluck('name'),
-            'recentSenders' => SmsMessage::query()
+            'devices' => $scope->devices(SmsDevice::query())->withCount('messages')->with('accounts:id,name,sms_device_id')->orderBy('name')->get(),
+            'unlinkedAccounts' => $scope->accounts(PaymentAccount::query())->whereNull('sms_device_id')->orderBy('name')->pluck('name'),
+            'recentSenders' => $scope->messages(SmsMessage::query())
                 ->where('direction', 'credit')
                 ->where('received_at', '>=', now()->subDays(30))
                 ->distinct()
@@ -92,6 +97,7 @@ class SmsController extends Controller
         $data = $request->validate(['name' => ['required', 'string', 'max:100']]);
 
         $device = new SmsDevice(['name' => $data['name'], 'is_active' => true]);
+        $device->created_by = $request->user()->id; // the phone's owner: they see its messages
         $key = $device->issueKey();
         $device->save();
 

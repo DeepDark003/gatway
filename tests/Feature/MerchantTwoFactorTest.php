@@ -42,7 +42,7 @@ class MerchantTwoFactorTest extends TestCase
 
     private function staff(array $permissions): User
     {
-        return User::factory()->staff('admin', $permissions)->create(['is_active' => true]);
+        return User::factory()->staff('admin', [...$permissions, 'data.all'])->create(['is_active' => true]);
     }
 
     public function test_totp_matches_the_rfc_6238_test_vector(): void

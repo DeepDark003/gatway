@@ -15,6 +15,7 @@ use App\Support\UrlGuard;
 use App\Telegram\LinkService;
 use App\Telegram\TelegramConfig;
 use Closure;
+use App\Support\DataScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class MerchantController extends Controller
         $paid = fn ($query) => $query->where('status', PaymentStatus::Paid->value);
 
         return view('admin.merchants.index', [
-            'merchants' => Merchant::query()
+            'merchants' => DataScope::current()->merchants(Merchant::query())
                 ->withCount('payments')
                 ->withSum(['payments as paid_volume' => $paid], 'amount')
                 ->latest('id')
@@ -50,6 +51,10 @@ class MerchantController extends Controller
         $data = $this->validated($request);
 
         $merchant = new Merchant($data['attributes']);
+        // Staff who only see their own data own the merchants they create.
+        if (! DataScope::current()->all()) {
+            $merchant->agent_id = $request->user()->id;
+        }
         $secret = $merchant->issueCredentials();
         $portalPassword = $this->applyPortalPassword($merchant, $data['password'], $merchant->portal_enabled);
         $merchant->save();
@@ -114,7 +119,7 @@ class MerchantController extends Controller
         return [
             'telegramChats' => TelegramChat::query()->orderByDesc('last_seen_at')->get(),
             'telegramConfigured' => app(TelegramConfig::class)->configured(),
-            'paymentAccounts' => PaymentAccount::query()->with('merchant:id,name')->orderBy('name')->get(),
+            'paymentAccounts' => DataScope::current()->accounts(PaymentAccount::query())->with('merchant:id,name')->orderBy('name')->get(),
         ];
     }
 

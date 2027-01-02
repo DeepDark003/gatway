@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\CallbackDelivery;
 use App\Models\PaymentEvent;
+use App\Support\DataScope;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -18,6 +19,7 @@ class LogController extends Controller
         // everything.
         $me = $request->user();
         $hideOwn = ! $me->isSuperAdmin();
+        $scope = DataScope::for($me);
         $mine = fn ($q) => $q
             ->where(fn ($w) => $w->whereNull('user_id')->orWhere('user_id', '!=', $me->id))
             ->where(fn ($w) => $w->whereNull('auditable_type')->orWhere('auditable_type', '!=', $me->getMorphClass())->orWhere('auditable_id', '!=', $me->id))
@@ -27,18 +29,20 @@ class LogController extends Controller
             'logs' => AuditLog::query()
                 ->with('user')
                 ->when($hideOwn, $mine)
+                // Without "see everyone's data": only what their own team did.
+                ->when(! $scope->all(), fn ($q) => $q->whereIn('user_id', $scope->staffIds()))
                 ->when($request->input('action'), fn ($q, $action) => $q->where('action', 'like', $action.'%'))
                 ->latest('id')
                 ->paginate(50)
                 ->withQueryString(),
-            'actions' => AuditLog::query()->when($hideOwn, $mine)->distinct()->orderBy('action')->pluck('action'),
+            'actions' => AuditLog::query()->when($hideOwn, $mine)->when(! $scope->all(), fn ($q) => $q->whereIn('user_id', $scope->staffIds()))->distinct()->orderBy('action')->pluck('action'),
         ]);
     }
 
     public function events(Request $request): View
     {
         return view('admin.logs.events', [
-            'events' => PaymentEvent::query()
+            'events' => DataScope::for($request->user())->paymentChildren(PaymentEvent::query())
                 ->with('payment')
                 ->when($request->input('event'), fn ($q, $event) => $q->where('event', $event))
                 ->latest('id')
@@ -51,7 +55,7 @@ class LogController extends Controller
     public function callbacks(Request $request): View
     {
         return view('admin.logs.callbacks', [
-            'deliveries' => CallbackDelivery::query()
+            'deliveries' => DataScope::for($request->user())->paymentChildren(CallbackDelivery::query())
                 ->with('payment')
                 ->when($request->filled('success'), fn ($q) => $q->where('success', $request->boolean('success')))
                 ->latest('id')

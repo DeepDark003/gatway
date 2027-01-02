@@ -28,7 +28,8 @@ class DownlineTest extends TestCase
         [$other] = $this->makeMerchant(['agent_id' => User::factory()->staff('agent')->create()->id]);
 
         $this->actingAs($agent)->get(route('admin.downline.show', $mine))->assertOk();
-        $this->actingAs($agent)->get(route('admin.downline.show', $other))->assertForbidden();
+        // Someone else's merchant is not theirs to see at all.
+        $this->actingAs($agent)->get(route('admin.downline.show', $other))->assertNotFound();
     }
 
     public function test_a_manager_sees_their_agents_merchants(): void

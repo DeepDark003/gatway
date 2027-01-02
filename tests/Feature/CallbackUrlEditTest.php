@@ -91,7 +91,7 @@ class CallbackUrlEditTest extends TestCase
     {
         [$merchant] = $this->makeMerchant();
         $payment = $this->payment($merchant, 'paid', 'https://keep.example.com/cb');
-        $this->actingAs(User::factory()->create(['is_active' => true, 'role' => 'manager', 'permissions' => ['transactions.view']]));
+        $this->actingAs(User::factory()->create(['is_active' => true, 'role' => 'manager', 'permissions' => ['transactions.view', 'data.all']]));
 
         $this->put(route('admin.transactions.callback-url', $payment), ['callback_url' => 'https://evil.example.com/cb'])
             ->assertForbidden();

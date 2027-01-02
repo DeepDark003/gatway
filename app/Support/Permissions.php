@@ -13,6 +13,9 @@ class Permissions
 {
     /** @var array<string, array<string, string>> group label => [key => label] */
     public const GROUPS = [
+        'Data access' => [
+            'data.all' => 'See everyone\'s data: all merchants, accounts, transactions, payouts and SMS (without it: only their own)',
+        ],
         'Merchants' => [
             'merchants.view' => 'View merchants',
             'merchants.manage' => 'Create / edit merchants',

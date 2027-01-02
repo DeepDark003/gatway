@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuthenticateMerchant;
 use App\Http\Middleware\AuthenticateSmsDevice;
 use App\Http\Middleware\AuthenticateVerifier;
+use App\Http\Middleware\EnforceDataScope;
 use App\Http\Middleware\EnforceIpAllowlist;
 use App\Http\Middleware\EnforcePermission;
 use App\Http\Middleware\EnsureAdminIsActive;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'sms.device' => AuthenticateSmsDevice::class,
             'verifier.auth' => AuthenticateVerifier::class,
             'admin.active' => EnsureAdminIsActive::class,
+            'data.scope' => EnforceDataScope::class,
         ]);
 
         $middleware->append(SecurityHeaders::class);

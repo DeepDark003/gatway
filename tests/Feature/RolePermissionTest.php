@@ -59,7 +59,7 @@ class RolePermissionTest extends TestCase
         $this->createPayment($merchant, $secret)->assertCreated();
         $payment = Payment::query()->firstOrFail();
 
-        $this->actingAs($this->staff('manager', ['transactions.view']));
+        $this->actingAs($this->staff('manager', ['transactions.view', 'data.all']));
 
         $this->get(route('admin.transactions.index'))->assertOk();
         $this->post(route('admin.transactions.paid', $payment))->assertForbidden();   // needs transactions.manage

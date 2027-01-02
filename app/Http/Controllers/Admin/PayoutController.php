@@ -7,6 +7,7 @@ use App\Models\Merchant;
 use App\Models\Payout;
 use App\Payments\PayoutService;
 use App\Support\Audit;
+use App\Support\DataScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,18 +30,20 @@ class PayoutController extends Controller
             'merchant_id' => ['nullable', 'integer'],
         ]);
 
+        $scope = DataScope::current();
+
         return view('admin.payouts.index', [
-            'payouts' => Payout::query()
+            'payouts' => $scope->payouts(Payout::query())
                 ->with(['merchant', 'processor'])
                 ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
                 ->when($request->input('merchant_id'), fn ($q, $id) => $q->where('merchant_id', $id))
                 ->latest('id')
                 ->paginate(30)
                 ->withQueryString(),
-            'merchants' => Merchant::query()->orderBy('name')->pluck('name', 'id'),
+            'merchants' => $scope->merchants(Merchant::query())->orderBy('name')->pluck('name', 'id'),
             'statuses' => Payout::STATUSES,
-            'pendingTotal' => (float) Payout::query()->where('status', 'pending')->sum('amount'),
-            'pendingCount' => Payout::query()->where('status', 'pending')->count(),
+            'pendingTotal' => (float) $scope->payouts(Payout::query())->where('status', 'pending')->sum('amount'),
+            'pendingCount' => $scope->payouts(Payout::query())->where('status', 'pending')->count(),
         ]);
     }
 

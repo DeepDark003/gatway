@@ -18,7 +18,7 @@
     $initials = collect(explode(' ', $admin->name))->filter()->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->implode('');
     $tab = request()->route('tab');
     $can = fn (string $p) => $admin->hasPermission($p);
-    $pendingPayouts = $can('payouts.view') ? \App\Models\Payout::query()->where('status', 'pending')->count() : 0;
+    $pendingPayouts = $can('payouts.view') ? \App\Support\DataScope::for($admin)->payouts(\App\Models\Payout::query())->where('status', 'pending')->count() : 0;
     $pendingRequests = $can('requests.review') ? \App\Models\MerchantRequest::query()->where('status', 'pending')->count() : 0;
     $pendingAccounts = $can('accounts.approve') ? \App\Models\PaymentAccount::query()->where('approval_status', 'pending')->count() : 0;
 

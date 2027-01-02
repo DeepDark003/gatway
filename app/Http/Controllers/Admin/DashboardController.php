@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\PaymentAccount;
 use App\Payments\PaymentService;
 use App\Support\LocalTime;
+use App\Support\DataScope;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -18,7 +19,12 @@ class DashboardController extends Controller
         // Same as the transactions page: never show a lapsed QR as "pending".
         $payments->expireLapsed();
 
-        $today = Payment::query()->where('created_at', '>=', LocalTime::startOfDay());
+        // Staff without "see everyone's data" get the figures of their own data.
+        $scope = DataScope::current();
+        $payments = fn () => $scope->payments(Payment::query());
+        $accounts = fn () => $scope->accounts(PaymentAccount::query());
+
+        $today = $payments()->where('created_at', '>=', LocalTime::startOfDay());
 
         $todayStats = (clone $today)
             ->selectRaw('COUNT(*) as total')
@@ -39,7 +45,7 @@ class DashboardController extends Controller
         $byMerchant = [];
         $statusToday = ['paid' => 0, 'pending' => 0, 'failed' => 0, 'expired' => 0];
         $since = LocalTime::now()->subDays(6)->startOfDay()->setTimezone(config('app.timezone'));
-        foreach (Payment::query()->where('created_at', '>=', $since)->select(['id', 'merchant_id', 'created_at', 'status', 'amount'])->cursor() as $p) {
+        foreach ($payments()->where('created_at', '>=', $since)->select(['id', 'merchant_id', 'created_at', 'status', 'amount'])->cursor() as $p) {
             $key = $p->created_at->timezone($tz)->format('Y-m-d');
             if (! isset($days[$key])) {
                 continue;
@@ -77,13 +83,13 @@ class DashboardController extends Controller
                 'today_volume' => (float) $todayStats->volume,
                 'today_fees' => (float) $todayStats->fees,
                 'success_rate' => $todayStats->total ? round($todayStats->paid / $todayStats->total * 100, 1) : 0,
-                'pending' => Payment::query()->where('status', PaymentStatus::Pending->value)->where('expires_at', '>', now())->count(),
-                'active_accounts' => PaymentAccount::query()->usable()->count(),
-                'total_accounts' => PaymentAccount::query()->count(),
-                'merchants' => Merchant::query()->where('is_active', true)->count(),
+                'pending' => $payments()->where('status', PaymentStatus::Pending->value)->where('expires_at', '>', now())->count(),
+                'active_accounts' => $accounts()->usable()->count(),
+                'total_accounts' => $accounts()->count(),
+                'merchants' => $scope->merchants(Merchant::query())->where('is_active', true)->count(),
             ],
-            'recent' => Payment::query()->with('merchant')->latest('id')->limit(10)->get(),
-            'attention' => PaymentAccount::query()->where('decode_status', '!=', 'decoded')->latest('id')->limit(5)->get(),
+            'recent' => $payments()->with('merchant')->latest('id')->limit(10)->get(),
+            'attention' => $accounts()->where('decode_status', '!=', 'decoded')->latest('id')->limit(5)->get(),
         ]);
     }
 }

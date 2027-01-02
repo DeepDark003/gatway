@@ -130,7 +130,7 @@ class AdminTransactionReviewTest extends TestCase
             ->assertSee('>Reject</button>', false)
             ->assertSee('Reject…');
 
-        $viewer = User::factory()->create(['is_active' => true, 'role' => 'manager', 'permissions' => ['transactions.view']]);
+        $viewer = User::factory()->create(['is_active' => true, 'role' => 'manager', 'permissions' => ['transactions.view', 'data.all']]);
         $this->actingAs($viewer);
         $this->get(route('admin.transactions.index'))->assertOk()->assertDontSee('>Approve</button>', false);
         $this->post(route('admin.transactions.paid', $this->payment('pending')))->assertForbidden();

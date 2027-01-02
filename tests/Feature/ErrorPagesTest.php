@@ -42,7 +42,7 @@ class ErrorPagesTest extends TestCase
     public function test_staff_can_run_many_test_payments_and_the_limit_is_a_message_not_an_error_page(): void
     {
         [$merchant] = $this->makeMerchant();
-        $staff = User::factory()->staff('admin', ['merchants.view', 'merchants.manage'])->create(['is_active' => true]);
+        $staff = User::factory()->staff('admin', ['merchants.view', 'merchants.manage', 'data.all'])->create(['is_active' => true]);
         $this->actingAs($staff);
 
         for ($i = 0; $i < 30; $i++) {

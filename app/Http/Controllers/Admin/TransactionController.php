@@ -12,6 +12,7 @@ use App\Payments\CallbackDispatcher;
 use App\Payments\PaymentService;
 use App\Support\Audit;
 use App\Support\UrlGuard;
+use App\Support\DataScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,8 +31,8 @@ class TransactionController extends Controller
 
         return view('admin.transactions.index', [
             'payments' => $this->filtered($request)->with(['merchant', 'account'])->latest('id')->paginate(25)->withQueryString(),
-            'merchants' => Merchant::query()->orderBy('name')->pluck('name', 'id'),
-            'accounts' => PaymentAccount::withTrashed()->orderBy('name')->pluck('name', 'id'),
+            'merchants' => DataScope::current()->merchants(Merchant::query())->orderBy('name')->pluck('name', 'id'),
+            'accounts' => DataScope::current()->accounts(PaymentAccount::withTrashed())->orderBy('name')->pluck('name', 'id'),
             'statuses' => PaymentStatus::cases(),
             'methods' => self::METHODS,
         ]);
@@ -276,7 +277,7 @@ class TransactionController extends Controller
             'to' => ['nullable', 'date'],
         ]);
 
-        return Payment::query()
+        return DataScope::current()->payments(Payment::query())
             ->when($request->input('status'), fn (Builder $q, $status) => $q->where('status', $status))
             ->when($request->input('merchant_id'), fn (Builder $q, $id) => $q->where('merchant_id', $id))
             ->when($request->input('account_id'), fn (Builder $q, $id) => $q->where('payment_account_id', $id))

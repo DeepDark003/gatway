@@ -295,7 +295,7 @@ class RolesAndLimitsTest extends TestCase
             'method' => 'easypaisa', 'account_number' => '03001234567', 'amount' => 2000,
         ]);
 
-        $cashier = $this->onRole($this->role(['payouts.view', 'payouts.manage'], ['payout_approve_max' => 1000]));
+        $cashier = $this->onRole($this->role(['payouts.view', 'payouts.manage', 'data.all'], ['payout_approve_max' => 1000]));
         $this->actingAs($cashier)->post(route('admin.payouts.paid', $payout))->assertSessionHas('error');
         $this->assertSame('pending', $payout->fresh()->status);
 

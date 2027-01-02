@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Support\DataScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,8 @@ class ReportController extends Controller
         $from = Carbon::parse($request->input('from', now()->subDays(6)->toDateString()))->startOfDay();
         $to = Carbon::parse($request->input('to', now()->toDateString()))->endOfDay();
 
-        $base = fn () => Payment::query()->whereBetween('payments.created_at', [$from, $to]);
+        $scope = DataScope::for($request->user());
+        $base = fn () => $scope->payments(Payment::query())->whereBetween('payments.created_at', [$from, $to]);
 
         $daily = $base()
             ->selectRaw('DATE(payments.created_at) as day')

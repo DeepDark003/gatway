@@ -101,7 +101,7 @@ Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:admin-login')->name('login.attempt');
     });
 
-    Route::middleware(['auth', 'admin.active', 'staff.activity'])->group(function () {
+    Route::middleware(['auth', 'admin.active', 'staff.activity', 'data.scope'])->group(function () {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
 
