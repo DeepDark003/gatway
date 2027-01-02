@@ -66,7 +66,14 @@ class PublicRolesPageTest extends TestCase
 
         $page->assertDontSee('id="role-'.$admin->id.'"', false);
         $page->assertSee('id="role-'.$agent->id.'"', false);
-        $page->assertSee('tag--orange">'.count($agent->permissionList()).' / '.count(Permissions::all()).'<', false);
+        // Most permissions first: the manager is the main role, the agent below it.
+        $html = $page->getContent();
+        $this->assertLessThan(strpos($html, 'data-go="'.$agent->id.'"'), strpos($html, 'data-go="'.$manager->id.'"'));
+        $this->assertStringContainsString('以「经理」为基准', $html);
+        // Compared against what these roles have, not the whole system.
+        $base = count(array_unique(array_merge($manager->permissionList(), $agent->permissionList())));
+        $page->assertSee('data-count="'.count($agent->permissionList()).'">'.count($agent->permissionList()).'</b> / '.$base, false);
+        $page->assertDontSee('管理网关设置');
     }
 
     public function test_limits_can_be_hidden_and_staff_names_are_never_shown(): void
@@ -85,13 +92,12 @@ class PublicRolesPageTest extends TestCase
     {
         $agent = StaffRole::systemFor('agent');
         $this->publish([$agent->id]);
-        $total = count(Permissions::all());
-        $before = count($agent->permissionList());
+        $this->get('/proposals')->assertOk()->assertDontSee('查看提现');
 
         $this->actingAs($this->makeAdmin())
             ->postJson(route('admin.roles.permissions', $agent), ['keys' => ['payouts.view'], 'on' => true])->assertOk();
 
-        $this->get('/proposals')->assertOk()->assertSee(($before + 1).' / '.$total);
+        $this->get('/proposals')->assertOk()->assertSee('查看提现')->assertSee('View payouts');
     }
 
     public function test_the_super_admin_chooses_the_roles_and_switches_the_page_on(): void

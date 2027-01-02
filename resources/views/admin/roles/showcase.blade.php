@@ -78,6 +78,7 @@
                         <div class="hint">{{ __('Max accounts, same bank, balance and payout limits of each role.') }}</div>
                     </div>
                 </div>
+                <p class="hint">{{ __('Roles are listed from most to fewest permissions. The biggest role you show is the main role: the others are compared with it, and only permissions these roles have are listed.') }}</p>
                 <p class="hint">{{ __('The page always shows the current permissions: change a role in Permissions overview and the page follows. Staff names are never shown.') }}</p>
             </div>
         </div>

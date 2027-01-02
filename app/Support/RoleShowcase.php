@@ -17,6 +17,7 @@ class RoleShowcase
     public const SUPER = 'super';
 
     public const GROUPS_ZH = [
+        'Data access' => '数据范围',
         'Merchants' => '商户管理',
         'Merchant login security (Google Authenticator)' => '商户登录安全（谷歌验证器）',
         'Merchant requests' => '商户开户申请',
@@ -31,6 +32,7 @@ class RoleShowcase
     ];
 
     public const PERMISSIONS_ZH = [
+        'data.all' => '查看所有人的数据：全部商户、账户、交易、提现和短信（否则只能看自己的）',
         'merchants.view' => '查看商户',
         'merchants.manage' => '创建 / 编辑商户',
         'merchants.balance' => '增加 / 扣减商户余额',
@@ -174,5 +176,53 @@ class RoleShowcase
         $shown = self::shownKeys();
 
         return array_values(array_filter(self::allCards(), fn (array $card) => in_array($card['key'], $shown, true)));
+    }
+
+    /**
+     * What the public page draws. Roles go from most to fewest permissions;
+     * the biggest role shown is the main role, and everything is compared
+     * against the permissions the shown roles actually have — never the full
+     * system catalogue.
+     *
+     * @return array{cards: list<array<string, mixed>>, base: list<string>, groups: array<string, array<string, string>>, main: ?array<string, mixed>, hasSuper: bool}
+     */
+    public static function page(): array
+    {
+        $cards = self::shownCards();
+
+        // Most permissions first; equal counts keep the built-in order (stable sort).
+        usort($cards, fn (array $a, array $b) => count($b['permissions']) <=> count($a['permissions']));
+
+        $held = array_unique(array_merge([], ...array_map(fn ($c) => $c['permissions'], $cards)));
+        $base = array_values(array_intersect(Permissions::all(), $held));
+        $size = max(count($base), 1);
+
+        $groups = [];
+        foreach (Permissions::GROUPS as $group => $perms) {
+            $in = array_intersect_key($perms, array_flip($base));
+            if ($in) {
+                $groups[$group] = $in;
+            }
+        }
+
+        $previous = null;
+        foreach ($cards as $i => &$card) {
+            $count = count($card['permissions']);
+            $card['rank'] = $i + 1;
+            $card['count'] = $count;
+            $card['pct'] = (int) round($count / $size * 100);
+            $card['fewer'] = $previous === null ? 0 : max($previous - $count, 0);
+            $card['missing'] = array_values(array_diff($base, $card['permissions']));
+            $previous = $count;
+        }
+        unset($card);
+
+        return [
+            'cards' => $cards,
+            'base' => $base,
+            'groups' => $groups,
+            'main' => $cards[0] ?? null,
+            'hasSuper' => collect($cards)->contains(fn ($c) => $c['everything']),
+        ];
     }
 }

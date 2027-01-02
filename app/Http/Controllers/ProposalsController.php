@@ -24,7 +24,7 @@ class ProposalsController extends Controller
     {
         return response()
             ->view('proposals.show', [
-                'cards' => RoleShowcase::shownCards(),
+                'page' => RoleShowcase::page(),
                 'showLimits' => RoleShowcase::showLimits(),
                 'preview' => $preview,
                 'live' => RoleShowcase::enabled(),

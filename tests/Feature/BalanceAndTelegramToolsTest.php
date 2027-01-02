@@ -164,6 +164,38 @@ class BalanceAndTelegramToolsTest extends TestCase
         $this->assertStringContainsString('2,500 / 10,000', $text);
     }
 
+    public function test_the_status_report_lists_each_channel_with_its_success_rate_and_payouts(): void
+    {
+        $merchant = $this->linkedMerchant();
+        $easy = $this->makeAccount('PK00DEMO0000001234567891', ['channel' => 'easypaisa']);
+        $jazz = $this->makeAccount('PK00DEMO0000001234567892', ['channel' => 'JazzCash']);
+        $easy->forceFill(['merchant_id' => $merchant->id])->save();
+        $jazz->forceFill(['merchant_id' => $merchant->id])->save();
+        app(\App\Support\Channels::class)->setMaintenance('JazzCash', true);
+
+        foreach (['paid', 'pending', 'paid', 'failed'] as $i => $status) {
+            $merchant->payments()->create([
+                'payment_id' => 'pay_ch'.$i, 'transaction_id' => 'TXNCH'.$i, 'payment_account_id' => $easy->id,
+                'order_id' => 'CH-'.$i, 'amount' => 1000, 'currency' => 'PKR', 'fee_amount' => 0, 'net_amount' => 1000,
+                'status' => $status, 'qr_payload' => 'x', 'idempotency_key' => 'ch-'.$i, 'request_hash' => hash('sha256', 'ch'.$i),
+                'expires_at' => now()->addMinutes(5),
+            ]);
+        }
+
+        $report = app(\App\Telegram\MerchantReport::class);
+        $channels = collect($report->channels($merchant))->keyBy('name');
+        $this->assertSame(['state' => 'stable', 'created' => 4, 'paid' => 2, 'rate' => 50], collect($channels['easypaisa'])->only(['state', 'created', 'paid', 'rate'])->all());
+        $this->assertSame('maintenance', $channels['JazzCash']['state']);
+        $this->assertNull($channels['JazzCash']['rate']);
+
+        $text = $report->statusText($merchant);
+        $this->assertStringContainsString('Success 50%', $text);
+        $this->assertStringContainsString('🟢 稳定 · Stable — <b>easypaisa</b> · 成功率 · Success 50% (2/4)', $text);
+        $this->assertStringContainsString('🔧 维护中 · Maintenance — <b>JazzCash</b>', $text);
+        $this->assertStringContainsString('Payouts today', $text);
+        $this->assertStringContainsString('Receiving accounts: 1 / 2', $text);
+    }
+
     public function test_scheduled_reports_only_go_out_when_switched_on_and_due(): void
     {
         $this->linkedMerchant();
