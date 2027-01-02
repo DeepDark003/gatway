@@ -50,6 +50,19 @@ class Settings
             'verification.sms_threshold' => 80,
             'verification.sms_senders' => '',
 
+            // Merchant portal sign-in needs a Google Authenticator code (the
+            // admin hands out the QR / key; merchants cannot bind it themselves).
+            'security.merchant_2fa' => (bool) config('gateway.merchant_2fa', true),
+
+            // Telegram username staff are told to contact for approval, when
+            // their role has none of its own.
+            'staff.admin_contact' => '',
+
+            // Automatic Telegram status reports to linked merchants.
+            'telegram.reports_enabled' => false,
+            'telegram.reports_every_hours' => 6,
+            'telegram.reports_last_run' => null,
+
             // ---- Checkout page branding & content (App\Support\CheckoutTheme) ----
             'checkout.language' => 'ur',               // ur (RTL) | en
             'checkout.font' => 'nastaliq',             // nastaliq (Noto/custom) | system

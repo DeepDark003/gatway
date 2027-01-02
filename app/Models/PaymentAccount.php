@@ -84,9 +84,44 @@ class PaymentAccount extends Model
         return $this->belongsTo(Merchant::class);
     }
 
+    /** Staff member who added the account. */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /** Added over a limit (or the same bank again) and waiting for an admin. */
+    public function awaitingApproval(): bool
+    {
+        return $this->approval_status === 'pending';
+    }
+
+    public function isApproved(): bool
+    {
+        return ($this->approval_status ?? 'approved') === 'approved';
+    }
+
+    /**
+     * The bank / wallet an account belongs to, for the per-bank limit: its
+     * channel (easypaisa, JazzCash, Meezan ...), else the bank name given with
+     * an IBAN. Lower-cased; null when unknown.
+     */
+    public static function bankKey(?string $channel, ?string $bankName = null): ?string
+    {
+        $name = trim((string) ($channel ?: $bankName));
+
+        return $name !== '' ? mb_strtolower(preg_replace('/\s+/', ' ', $name)) : null;
+    }
+
     public function scopeUsable(Builder $query): Builder
     {
         return $query->where('is_active', true)
+            ->where('approval_status', 'approved')
             ->where('maintenance', false)
             ->where('decode_status', DecodeStatus::Decoded->value);
     }
@@ -160,6 +195,12 @@ class PaymentAccount extends Model
      */
     public function maintenanceReason(): ?string
     {
+        if ($this->approval_status === 'pending') {
+            return 'Waiting for admin approval';
+        }
+        if ($this->approval_status === 'rejected') {
+            return 'Rejected by admin';
+        }
         if (! $this->is_active) {
             return 'Disabled';
         }

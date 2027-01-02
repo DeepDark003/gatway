@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\StaffRole;
 use App\Support\Audit;
 use App\Support\Permissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -21,14 +23,14 @@ class AdminUserController extends Controller
     public function index(): View
     {
         return view('admin.admins.index', [
-            'users' => User::query()->with('parent')->orderBy('role')->orderBy('name')->get(),
+            'users' => User::query()->with(['parent', 'staffRole'])->orderBy('role')->orderBy('name')->get(),
         ]);
     }
 
     public function create(): View
     {
         return view('admin.admins.create', [
-            'user' => new User(['role' => User::ROLE_AGENT, 'is_active' => true]),
+            'user' => new User(['role' => User::ROLE_AGENT, 'is_active' => true, 'staff_role_id' => StaffRole::systemFor(User::ROLE_AGENT)?->id]),
             'managers' => $this->managers(),
         ]);
     }
@@ -100,23 +102,46 @@ class AdminUserController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'role' => ['required', Rule::in(array_keys(User::ROLES))],
+            'role' => ['required', 'string', 'max:20'],
             'parent_id' => ['nullable', 'integer', 'exists:users,id'],
+            'permissions_mode' => ['nullable', Rule::in(['role', 'custom'])],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => [Rule::in(Permissions::all())],
+            'limits' => ['nullable', 'array'],
+            'limits.*' => ['nullable', 'numeric', 'min:0'],
             'salary' => ['nullable', 'numeric', 'min:0'],
             'payin_commission' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payout_commission' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
 
-        $role = $data['role'];
+        // "super_admin", a role id ("r12") or a level ("agent" = the built-in Agent role).
+        $choice = $data['role'];
+        $template = null;
+        if ($choice !== User::ROLE_SUPER) {
+            $template = str_starts_with($choice, 'r') && ctype_digit(substr($choice, 1))
+                ? StaffRole::query()->find((int) substr($choice, 1))
+                : (array_key_exists($choice, Permissions::LEVELS) ? StaffRole::systemFor($choice) : null);
+
+            if (! $template && ! array_key_exists($choice, Permissions::LEVELS)) {
+                throw ValidationException::withMessages(['role' => __('Pick a role.')]);
+            }
+        }
+
+        $isSuper = $choice === User::ROLE_SUPER;
+        $mode = $data['permissions_mode'] ?? ($request->has('permissions') || ! $template ? 'custom' : 'role');
+        $limits = Permissions::cleanLimits($data['limits'] ?? []);
 
         return [
             'name' => $data['name'],
-            'role' => $role,
-            // A super admin bypasses the list, so store nothing for them.
-            'permissions' => $role === User::ROLE_SUPER ? [] : array_values(array_intersect($data['permissions'] ?? [], Permissions::all())),
-            'parent_id' => $role === User::ROLE_SUPER ? null : ($data['parent_id'] ?? null),
+            'role' => $isSuper ? User::ROLE_SUPER : ($template?->level ?? $choice),
+            'staff_role_id' => $isSuper ? null : $template?->id,
+            // A super admin bypasses the list, so store nothing for them. null =
+            // follow the role; a list = this person's own custom permissions.
+            'permissions' => $isSuper ? [] : ($mode === 'role' && $template
+                ? null
+                : array_values(array_intersect($data['permissions'] ?? [], Permissions::all()))),
+            'limits' => $isSuper || $limits === [] ? null : $limits,
+            'parent_id' => $isSuper ? null : ($data['parent_id'] ?? null),
             'salary' => $data['salary'] ?? null,
             'payin_commission' => $data['payin_commission'] ?? null,
             'payout_commission' => $data['payout_commission'] ?? null,

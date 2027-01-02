@@ -16,6 +16,14 @@ class Permissions
         'Merchants' => [
             'merchants.view' => 'View merchants',
             'merchants.manage' => 'Create / edit merchants',
+            'merchants.balance' => 'Add / deduct merchant balance',
+            'merchants.telegram_send' => 'Send merchant details to its Telegram group',
+        ],
+        'Merchant login security (Google Authenticator)' => [
+            'merchants.2fa_view' => 'See a merchant\'s Google Authenticator QR / key',
+            'merchants.2fa_reset' => 'Reset a merchant\'s Google Authenticator (new QR / key)',
+            'merchants.2fa_toggle' => 'Turn Google Authenticator on / off for a merchant',
+            'merchants.2fa_bypass' => 'Issue a one-time bypass code (lost phone)',
         ],
         'Merchant requests' => [
             'requests.submit' => 'Submit account-creation requests',
@@ -29,6 +37,7 @@ class Permissions
             'accounts.create' => 'Add payment accounts',
             'accounts.delete' => 'Delete payment accounts',
             'accounts.manage' => 'Edit / toggle / maintenance / channels',
+            'accounts.approve' => 'Approve accounts over a limit / same bank again (admin authority)',
         ],
         'Transactions' => [
             'transactions.view' => 'View transactions',
@@ -48,10 +57,33 @@ class Permissions
             'sms.view' => 'View SMS inbox / devices',
             'sms.manage' => 'Manage SMS devices / settings',
         ],
+        'Telegram' => [
+            'telegram.broadcast' => 'Send Telegram campaigns / automatic status reports',
+        ],
         'Settings' => [
             'settings.manage' => 'Manage gateway settings',
             'checkout.manage' => 'Manage checkout page',
         ],
+    ];
+
+    /**
+     * Limits a role (or one person) can be given. Empty = no limit. Each one
+     * is enforced where the action happens (see User::limit()).
+     *
+     * @var array<string, array{0: string, 1: string}> key => [label, hint]
+     */
+    public const LIMITS = [
+        'accounts_max' => ['Max payment accounts they can add', 'Counted over the accounts this person added (waiting ones included).'],
+        'accounts_per_bank' => ['Max accounts of the same bank / wallet', 'E.g. 1 = one easypaisa, one JazzCash, one Meezan … More needs admin approval.'],
+        'balance_adjust_max' => ['Max balance add / deduct at once (PKR)', 'Per adjustment, either direction.'],
+        'payout_approve_max' => ['Max payout they can approve (PKR)', 'Bigger withdrawals need someone with a higher limit.'],
+    ];
+
+    /** Role levels a role template can be built on (super admin is separate). */
+    public const LEVELS = [
+        'admin' => 'Admin',
+        'manager' => 'Manager',
+        'agent' => 'Agent',
     ];
 
     /**
@@ -85,6 +117,34 @@ class Permissions
         }
 
         return $key;
+    }
+
+    /** @return list<string> */
+    public static function limitKeys(): array
+    {
+        return array_keys(self::LIMITS);
+    }
+
+    /**
+     * Cleans a submitted limits array: known keys, whole non-negative
+     * numbers; blank means "no limit" and is dropped.
+     *
+     * @return array<string, int|float>
+     */
+    public static function cleanLimits(array $input): array
+    {
+        $out = [];
+        foreach (self::limitKeys() as $key) {
+            $value = $input[$key] ?? null;
+            if ($value === null || $value === '' || ! is_numeric($value) || (float) $value < 0) {
+                continue;
+            }
+            $out[$key] = str_ends_with($key, '_max') && ! str_starts_with($key, 'accounts')
+                ? round((float) $value, 2)
+                : (int) $value;
+        }
+
+        return $out;
     }
 
     /**

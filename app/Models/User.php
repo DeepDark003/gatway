@@ -6,6 +6,8 @@ namespace App\Models;
 use App\Models\Concerns\HasTelegram;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Support\Permissions;
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -40,7 +42,9 @@ class User extends Authenticatable
         'password',
         'is_active',
         'role',
+        'staff_role_id',
         'permissions',
+        'limits',
         'parent_id',
         'salary',
         'payin_commission',
@@ -66,6 +70,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'permissions' => 'array',
+            'limits' => 'array',
             'salary' => 'decimal:2',
             'payin_commission' => 'decimal:2',
             'payout_commission' => 'decimal:2',
@@ -127,14 +132,52 @@ class User extends Authenticatable
         return $this->role === self::ROLE_AGENT;
     }
 
+    /** The role template this person follows (Admin, Manager, Agent or a custom one). */
+    public function staffRole(): BelongsTo
+    {
+        return $this->belongsTo(StaffRole::class);
+    }
+
     public function roleLabel(): string
     {
+        if (! $this->isSuperAdmin() && $this->staffRole) {
+            return $this->staffRole->name;
+        }
+
         return self::ROLES[$this->role] ?? $this->role;
     }
 
     /**
-     * A super_admin can do everything; everyone else is limited to the
-     * permission keys stored on their record.
+     * True when this person's permissions come from their role template
+     * (nothing custom stored on their own record).
+     */
+    public function followsRole(): bool
+    {
+        return $this->permissions === null && $this->staffRole !== null;
+    }
+
+    /**
+     * What this person may do: a custom list stored on their record, else
+     * their role template's list. A super_admin is not limited.
+     *
+     * @return list<string>
+     */
+    public function effectivePermissions(): array
+    {
+        if ($this->isSuperAdmin()) {
+            return Permissions::all();
+        }
+
+        if ($this->permissions !== null) {
+            return array_values((array) $this->permissions);
+        }
+
+        return $this->staffRole?->permissionList() ?? [];
+    }
+
+    /**
+     * A super_admin can do everything; everyone else is limited to their
+     * effective permission list.
      */
     public function hasPermission(string $key): bool
     {
@@ -142,7 +185,37 @@ class User extends Authenticatable
             return true;
         }
 
-        return in_array($key, (array) ($this->permissions ?? []), true);
+        return in_array($key, $this->effectivePermissions(), true);
+    }
+
+    /**
+     * A limit for this person (see Permissions::LIMITS): their own value,
+     * else their role's, else null = no limit. A super_admin has none.
+     */
+    public function limit(string $key): int|float|null
+    {
+        if ($this->isSuperAdmin()) {
+            return null;
+        }
+
+        $own = ($this->limits ?? [])[$key] ?? null;
+        if (is_numeric($own)) {
+            return $own + 0;
+        }
+
+        return $this->staffRole?->limit($key);
+    }
+
+    /**
+     * Who to ask for approval: the Telegram username set on this person's
+     * role, else the gateway-wide admin contact (Settings → Telegram).
+     */
+    public function adminContact(): ?string
+    {
+        $handle = $this->staffRole?->contactHandle()
+            ?? ltrim(trim((string) app(Settings::class)->get('staff.admin_contact', '')), '@');
+
+        return $handle !== '' ? $handle : null;
     }
 
     /**

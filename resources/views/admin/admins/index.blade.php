@@ -39,7 +39,8 @@
                             @if ($u->isSuperAdmin())
                                 <span class="muted">{{ __('Full access') }}</span>
                             @else
-                                {{ count($u->permissions ?? []) }} {{ __('permission(s)') }}
+                                {{ count($u->effectivePermissions()) }} {{ __('permission(s)') }}
+                                <div class="muted">{{ $u->followsRole() ? __('from role') : __('custom') }}</div>
                             @endif
                         </td>
                         <td class="nowrap">

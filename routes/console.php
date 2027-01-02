@@ -3,13 +3,16 @@
 use App\Enums\PaymentStatus;
 use App\Jobs\SendPaymentCallback;
 use App\Models\AccountMonthlyStat;
+use App\Models\Merchant;
 use App\Models\Payment;
 use App\Models\PaymentAccount;
 use App\Models\StaffActivity;
 use App\Models\User;
 use App\Payments\CallbackDispatcher;
 use App\Payments\PaymentService;
+use App\Support\Settings;
 use App\Telegram\CommandRouter;
+use App\Telegram\MerchantReport;
 use App\Telegram\TelegramClient;
 use App\Telegram\TelegramConfig;
 use Illuminate\Support\Carbon;
@@ -177,10 +180,52 @@ Artisan::command('telegram:test {chat : Telegram chat id to message}', function 
     return $sent ? 0 : 1;
 })->purpose('Send a test Telegram message to a chat id');
 
+Artisan::command('telegram:status-report {--force : Send now, even when switched off or not due}', function (TelegramClient $client, MerchantReport $report, Settings $settings) {
+    $enabled = (bool) $settings->get('telegram.reports_enabled');
+    $every = max(1, (int) $settings->get('telegram.reports_every_hours', 6));
+    $last = $settings->get('telegram.reports_last_run');
+
+    if (! $this->option('force')) {
+        if (! $enabled) {
+            $this->line('Status reports are switched off.');
+
+            return 0;
+        }
+        if ($last && Carbon::parse($last)->addHours($every)->subMinutes(2)->isFuture()) {
+            $this->line('Not due yet.');
+
+            return 0;
+        }
+    }
+
+    if (! $client->configured()) {
+        $this->warn('Telegram bot is not configured.');
+
+        return 1;
+    }
+
+    $settings->set(['telegram.reports_last_run' => now()->toIso8601String()]);
+
+    $sent = 0;
+    $failed = 0;
+    Merchant::query()->whereNotNull('telegram_chat_id')->where('is_active', true)->orderBy('id')
+        ->chunk(100, function ($merchants) use ($client, $report, &$sent, &$failed) {
+            foreach ($merchants as $merchant) {
+                $client->sendMessage((string) $merchant->telegram_chat_id, $report->statusText($merchant)) ? $sent++ : $failed++;
+            }
+        });
+
+    $this->info("Status reports sent: {$sent}, failed: {$failed}.");
+
+    return 0;
+})->purpose('Send the periodic status report to every linked merchant');
+
 // onOneServer(): if schedule:run is triggered twice in the same minute (e.g. an
 // aaPanel cron task and a crontab entry), each task still runs only once.
 Schedule::command('payments:expire')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('payments:retry-callbacks')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+// Sends only when switched on and due (Telegram → Campaigns & reports).
+Schedule::command('telegram:status-report')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 // Staff activity older than StaffActivity::KEEP_DAYS is deleted nightly.
 Schedule::command('model:prune', ['--model' => [StaffActivity::class]])->dailyAt('03:15')->onOneServer();
 // 1st of each month, just after midnight (Asia/Karachi): snapshot last month.

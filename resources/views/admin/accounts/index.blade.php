@@ -15,6 +15,10 @@
         </div>
     </div>
 
+    @if ($pendingApproval > 0 && auth()->user()->hasPermission('accounts.approve'))
+        <div class="alert alert--warning">{{ trans_choice(':count account is waiting for your approval (added over a limit or the same bank again).|:count accounts are waiting for your approval (added over a limit or the same bank again).', $pendingApproval, ['count' => $pendingApproval]) }}</div>
+    @endif
+
     @if ($usableCount === 0 && $accounts->total() > 0)
         <div class="alert alert--warning">{{ __('No account can accept payments right now (all disabled, in maintenance or over their limit). New payment requests will be rejected until one is available.') }}</div>
     @endif
@@ -88,6 +92,9 @@
                             @if ($account->payload_summary)
                                 <div class="muted" style="font-size: .8rem">{{ $account->payload_summary['label'] ?? $account->payload_summary['merchant_name'] ?? '' }}</div>
                             @endif
+                            @if ($account->creator)
+                                <div class="muted" style="font-size: .8rem">{{ __('Added by') }} {{ $account->creator->name }}</div>
+                            @endif
                         </td>
                         <td>{{ $account->channel ?: '—' }}</td>
                         <td>
@@ -105,12 +112,22 @@
                         <td class="nowrap">{{ $account->last_used_at?->diffForHumans() ?? __('Never') }}</td>
                         <td class="nowrap">
                             @if ($reason)
-                                <span class="badge badge--{{ $account->is_active && $account->isDecoded() ? 'warning' : 'inactive' }}">{{ $reason }}</span>
+                                <span class="badge badge--{{ $account->awaitingApproval() || ($account->is_active && $account->isDecoded()) ? 'warning' : 'inactive' }}">{{ __($reason) }}</span>
                             @else
                                 <span class="badge badge--active">{{ __('Live') }}</span>
                             @endif
                         </td>
                         <td class="text-right nowrap">
+                            @if ($account->awaitingApproval() && auth()->user()->hasPermission('accounts.approve'))
+                                <form method="POST" action="{{ route('admin.accounts.approve', $account) }}" class="inline-form">
+                                    @csrf
+                                    <button type="submit" class="btn btn--sm btn--primary">{{ __('Approve') }}</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.accounts.reject', $account) }}" class="inline-form" data-confirm="{{ __('Reject this account?') }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn--sm btn--danger">{{ __('Reject') }}</button>
+                                </form>
+                            @endif
                             <a href="{{ route('admin.accounts.show', $account) }}" class="btn btn--sm">{{ __('Manage') }}</a>
                         </td>
                     </tr>

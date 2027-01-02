@@ -57,6 +57,36 @@ class TelegramClient
     }
 
     /**
+     * Send a photo (PNG bytes) with an optional HTML caption (max 1024 chars).
+     */
+    public function sendPhoto(string $chatId, string $png, string $caption = '', string $filename = 'qr.png'): bool
+    {
+        if (! $this->configured() || $chatId === '' || $png === '') {
+            return false;
+        }
+
+        try {
+            $response = Http::timeout(20)
+                ->attach('photo', $png, $filename)
+                ->post($this->endpoint('sendPhoto'), array_filter([
+                    'chat_id' => $chatId,
+                    'caption' => $caption !== '' ? mb_substr($caption, 0, 1024) : null,
+                    'parse_mode' => $caption !== '' ? 'HTML' : null,
+                ]));
+
+            if (! $response->successful()) {
+                Log::warning('Telegram sendPhoto failed', ['status' => $response->status()]);
+            }
+
+            return $response->successful();
+        } catch (\Throwable $e) {
+            Log::warning('Telegram sendPhoto error: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
      * Register the webhook with Telegram. The secret is sent back by Telegram
      * in the X-Telegram-Bot-Api-Secret-Token header on every update.
      *

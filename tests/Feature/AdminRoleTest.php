@@ -23,7 +23,7 @@ class AdminRoleTest extends TestCase
 
         $this->get(route('admin.admins.create'))
             ->assertOk()
-            ->assertSee('<option value="admin"', false)
+            ->assertSee('<option value="r'.\App\Models\StaffRole::systemFor('admin')->id.'"', false)
             ->assertSee('Tick all');
 
         $this->post(route('admin.admins.store'), [

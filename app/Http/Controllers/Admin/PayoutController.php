@@ -51,6 +51,12 @@ class PayoutController extends Controller
             'admin_note' => ['nullable', 'string', 'max:255'],
         ]);
 
+        // Role limit: bigger withdrawals need someone with a higher limit.
+        $max = $request->user()->limit('payout_approve_max');
+        if ($max !== null && (float) $payout->amount > (float) $max) {
+            return back()->with('error', __('This payout is above your approval limit (PKR :max). Ask an admin to approve it.', ['max' => number_format((float) $max, 2)]));
+        }
+
         if (! $this->payouts->markPaid($payout, $request->user(), $data['reference'] ?? null, $data['admin_note'] ?? null)) {
             return back()->with('error', __('This payout is no longer pending.'));
         }

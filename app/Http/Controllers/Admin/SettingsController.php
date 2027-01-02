@@ -15,7 +15,7 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    public const TABS = ['payin', 'payout', 'fees', 'api', 'verification', 'telegram'];
+    public const TABS = ['payin', 'payout', 'fees', 'api', 'verification', 'telegram', 'security'];
 
     public function __construct(private readonly Settings $settings) {}
 
@@ -51,10 +51,28 @@ class SettingsController extends Controller
             'api' => [
                 'rate_limit' => ['required', 'integer', 'min:1', 'max:10000'],
             ],
+            'security' => [
+                'merchant_2fa' => ['required', 'boolean'],
+                'admin_contact' => ['nullable', 'string', 'max:64', 'regex:/^@?[A-Za-z0-9_]{3,32}$/'],
+            ],
             default => abort(404),
         };
 
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, [
+            'admin_contact.regex' => __('Enter a Telegram username, e.g. @zpay_admin.'),
+        ]);
+
+        if ($tab === 'security') {
+            $values = [
+                'security.merchant_2fa' => $request->boolean('merchant_2fa'),
+                'staff.admin_contact' => filled($data['admin_contact'] ?? null) ? '@'.ltrim(trim($data['admin_contact']), '@') : '',
+            ];
+            $old = Arr::only($this->settings->all(), array_keys($values));
+            $this->settings->set($values);
+            Audit::log('settings.updated', null, $old, $values);
+
+            return redirect()->route('admin.settings.edit', $tab)->with('success', __('Settings saved.'));
+        }
 
         if (in_array($tab, ['payin', 'payout'], true)) {
             $data['enabled'] = $request->boolean('enabled');

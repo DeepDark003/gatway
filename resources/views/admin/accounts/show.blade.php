@@ -16,6 +16,20 @@
 
     @php($reason = $account->maintenanceReason())
 
+    @if ($account->awaitingApproval())
+        @php($contact = auth()->user()->adminContact())
+        <div class="alert alert--warning">
+            <strong>{{ __('Waiting for admin approval.') }}</strong>
+            {{ $account->approval_note }}
+            @if ($account->creator) · {{ __('Added by') }} {{ $account->creator->name }}@endif
+            @if (! auth()->user()->hasPermission('accounts.approve') && $contact)
+                · {{ __('Admin on Telegram:') }} <a href="https://t.me/{{ $contact }}" target="_blank" rel="noopener">{{ '@'.$contact }}</a>
+            @endif
+        </div>
+    @elseif ($account->approval_status === 'rejected')
+        <div class="alert alert--danger"><strong>{{ __('Rejected by admin.') }}</strong> {{ $account->approval_note }}</div>
+    @endif
+
     <div class="page-head">
         <div>
             <h1>{{ $account->name }}</h1>
@@ -23,7 +37,7 @@
                 {{ $account->providerName() }} ·
                 <span class="badge badge--{{ $account->decode_status->value }}">{{ __($account->decode_status->label()) }}</span>
                 @if ($reason)
-                    <span class="badge badge--warning">{{ $reason }}</span>
+                    <span class="badge badge--warning">{{ __($reason) }}</span>
                 @else
                     <span class="badge badge--active">{{ __('Live') }}</span>
                 @endif
@@ -35,6 +49,16 @@
             </p>
         </div>
         <div class="actions">
+            @if ($account->awaitingApproval() && auth()->user()->hasPermission('accounts.approve'))
+                <form method="POST" action="{{ route('admin.accounts.approve', $account) }}" class="inline-form">
+                    @csrf
+                    <button type="submit" class="btn btn--primary">{{ __('Approve') }}</button>
+                </form>
+                <form method="POST" action="{{ route('admin.accounts.reject', $account) }}" class="inline-form" data-confirm="{{ __('Reject this account?') }}">
+                    @csrf
+                    <button type="submit" class="btn btn--danger">{{ __('Reject') }}</button>
+                </form>
+            @endif
             <a href="{{ route('admin.accounts.edit', $account) }}" class="btn">{{ __('Edit') }}</a>
             <form method="POST" action="{{ route('admin.accounts.maintenance', $account) }}" class="inline-form">
                 @csrf

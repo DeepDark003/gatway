@@ -17,6 +17,7 @@
         <a href="{{ route('admin.settings.edit', 'api') }}" @class(['active' => $tab === 'api'])>API</a>
         <a href="{{ route('admin.settings.edit', 'verification') }}" @class(['active' => $tab === 'verification'])>{{ __('Verification') }}</a>
         <a href="{{ route('admin.settings.edit', 'telegram') }}" @class(['active' => $tab === 'telegram'])>{{ __('Telegram') }}</a>
+        <a href="{{ route('admin.settings.edit', 'security') }}" @class(['active' => $tab === 'security'])>{{ __('Security') }}</a>
     </nav>
 
     <div class="card" style="max-width: 720px">
@@ -190,6 +191,19 @@
                         <p class="muted">
                             {{ __('Signature window:') }} {{ config('gateway.signature_tolerance') }} {{ __('seconds (') }}<code>GATEWAY_SIGNATURE_TOLERANCE</code>{{ __('). Each signature is accepted only once.') }}
                         </p>
+                    @elseif ($tab === 'security')
+                        <h2>{{ __('Merchant sign-in') }}</h2>
+                        <div class="form-row">
+                            <input type="hidden" name="merchant_2fa" value="0">
+                            <label class="checkbox"><input type="checkbox" name="merchant_2fa" value="1" @checked(old('merchant_2fa', $settings['security.merchant_2fa']))> {{ __('Merchants must enter a Google Authenticator code to sign in') }}</label>
+                            <div class="hint">{{ __('Each merchant gets its own QR / key when it is created (Merchant → Login security). Merchants cannot set it up themselves. Staff with the right permission can reset it, switch it off for one merchant, or issue a one-time bypass code.') }}</div>
+                        </div>
+                        <h2>{{ __('Staff approvals') }}</h2>
+                        <div class="form-row">
+                            <label for="admin_contact">{{ __('Admin contact on Telegram (username)') }}</label>
+                            <input id="admin_contact" type="text" name="admin_contact" maxlength="64" value="{{ old('admin_contact', $settings['staff.admin_contact']) }}" placeholder="@zpay_admin">
+                            <div class="hint">{{ __('Shown to staff who hit a limit (e.g. the same bank again). A role can set its own contact in Roles & limits.') }}</div>
+                        </div>
                     @endif
 
                     <button type="submit" class="btn btn--primary">{{ __('Save settings') }}</button>

@@ -31,6 +31,10 @@ return [
     'merchant_locale' => env('MERCHANT_LOCALE', 'zh_CN'),
     'admin_locale' => env('ADMIN_LOCALE', 'en'),
 
+    // Merchant portal sign-in with Google Authenticator (default for the
+    // admin setting; tests switch it off so they can sign in with a password).
+    'merchant_2fa' => (bool) env('MERCHANT_2FA', true),
+
     // random | round_robin | priority. Random for now: every new payment
     // picks one of the active accounts at random.
     'routing_strategy' => env('GATEWAY_ROUTING_STRATEGY', 'random'),

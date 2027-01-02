@@ -117,6 +117,18 @@ class TelegramNotifier
         }
     }
 
+    /** A staff member added to / deducted from the merchant's balance. */
+    public function balanceAdjusted(Merchant $merchant, \App\Models\BalanceAdjustment $adjustment): void
+    {
+        $amount = (float) $adjustment->amount;
+        $text = ($amount >= 0 ? '➕ <b>余额增加 · Balance added</b>' : '➖ <b>余额扣除 · Balance deducted</b>')."\n"
+            .'PKR '.number_format(abs($amount), 2)."\n"
+            .'备注 · Reason: '.e($adjustment->reason)."\n"
+            .'可用余额 · Available: PKR '.number_format($merchant->availableBalance(), 2);
+
+        $this->send((string) $merchant->telegram_chat_id, $text, defer: true);
+    }
+
     /**
      * Deferred sends (web-request events) go through an after-response job so
      * the user is not kept waiting; direct sends are for already-background code.

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\Totp;
+use App\Support\Settings;
 use App\Enums\PaymentStatus;
 use App\Models\Concerns\HasTelegram;
 use App\Support\IpAllowlist;
@@ -39,6 +41,8 @@ class Merchant extends Authenticatable
     protected $hidden = [
         'api_secret',
         'password',
+        'two_factor_secret',
+        'two_factor_bypass_hash',
     ];
 
     protected function casts(): array
@@ -53,6 +57,10 @@ class Merchant extends Authenticatable
             'session_version' => 'integer',
             'secret_rotated_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_enabled' => 'boolean',
+            'two_factor_last_step' => 'integer',
+            'two_factor_bypass_expires_at' => 'datetime',
         ];
     }
 
@@ -60,6 +68,9 @@ class Merchant extends Authenticatable
     {
         static::creating(function (Merchant $merchant) {
             $merchant->merchant_code ??= self::newMerchantCode();
+            // Every merchant gets its Google Authenticator key up front; the
+            // admin hands the QR / key over (merchants never bind it themselves).
+            $merchant->two_factor_secret ??= Totp::generateSecret();
         });
     }
 
@@ -156,7 +167,110 @@ class Merchant extends Authenticatable
 
     public function availableBalance(): float
     {
-        return round($this->earnedNet() - $this->frozenBalance() - $this->paidOut(), 2);
+        return round($this->earnedNet() + $this->adjustedTotal() - $this->frozenBalance() - $this->paidOut(), 2);
+    }
+
+    /** Manual balance changes by staff (+ added, - deducted). */
+    public function balanceAdjustments(): HasMany
+    {
+        return $this->hasMany(BalanceAdjustment::class);
+    }
+
+    public function adjustedTotal(): float
+    {
+        return (float) $this->balanceAdjustments()->sum('amount');
+    }
+
+    /**
+     * Google Authenticator is needed to sign in: switched on gateway-wide and
+     * not switched off for this merchant.
+     */
+    public function twoFactorRequired(): bool
+    {
+        return (bool) app(Settings::class)->get('security.merchant_2fa') && $this->two_factor_enabled;
+    }
+
+    public function hasTwoFactorSecret(): bool
+    {
+        return filled($this->two_factor_secret);
+    }
+
+    /** otpauth:// link for the authenticator app (shown as a QR). */
+    public function twoFactorUri(): ?string
+    {
+        if (! $this->hasTwoFactorSecret()) {
+            return null;
+        }
+
+        return Totp::uri($this->two_factor_secret, $this->merchant_code ?: $this->name, (string) config('app.name', 'ZPay'));
+    }
+
+    /** New key: the old QR stops working at once. */
+    public function resetTwoFactor(): void
+    {
+        $this->forceFill([
+            'two_factor_secret' => Totp::generateSecret(),
+            'two_factor_last_step' => null,
+            'two_factor_bypass_hash' => null,
+            'two_factor_bypass_expires_at' => null,
+        ]);
+    }
+
+    /**
+     * A one-time code that signs in once instead of the authenticator code
+     * (lost phone). Returns the plain code; only its hash is stored.
+     */
+    public function issueTwoFactorBypass(int $minutes = 30): string
+    {
+        $code = strtoupper(Str::random(4).'-'.Str::random(4));
+        $this->forceFill([
+            'two_factor_bypass_hash' => hash('sha256', $code),
+            'two_factor_bypass_expires_at' => now()->addMinutes($minutes),
+        ]);
+
+        return $code;
+    }
+
+    /**
+     * Checks a sign-in code: the authenticator code (each one usable once)
+     * or an unexpired bypass code (used up on success). Saves on success and
+     * returns how it passed ("totp" / "bypass"), else null.
+     */
+    public function verifyTwoFactor(string $code): ?string
+    {
+        $code = trim($code);
+
+        if ($this->hasTwoFactorSecret()) {
+            $step = Totp::verify($this->two_factor_secret, $code, $this->two_factor_last_step);
+            if ($step !== null) {
+                // Conditional write: two sign-ins racing with the same code
+                // cannot both pass.
+                $won = self::query()->whereKey($this->id)
+                    ->where(fn ($q) => $q->whereNull('two_factor_last_step')->orWhere('two_factor_last_step', '<', $step))
+                    ->update(['two_factor_last_step' => $step]);
+                if ($won === 1) {
+                    $this->two_factor_last_step = $step;
+                    $this->syncOriginalAttribute('two_factor_last_step');
+
+                    return 'totp';
+                }
+
+                return null;
+            }
+        }
+
+        if ($this->two_factor_bypass_hash && $this->two_factor_bypass_expires_at?->isFuture()
+            && hash_equals($this->two_factor_bypass_hash, hash('sha256', strtoupper($code)))) {
+            $won = self::query()->whereKey($this->id)->where('two_factor_bypass_hash', $this->two_factor_bypass_hash)
+                ->update(['two_factor_bypass_hash' => null, 'two_factor_bypass_expires_at' => null]);
+            if ($won === 1) {
+                $this->forceFill(['two_factor_bypass_hash' => null, 'two_factor_bypass_expires_at' => null])->syncOriginal();
+
+                return 'bypass';
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -174,6 +288,7 @@ class Merchant extends Authenticatable
             'frozen' => $money($this->frozenBalance()),
             'paid_out' => $money($this->paidOut()),
             'earned' => $money($this->earnedNet()),
+            'adjustments' => $money($this->adjustedTotal()),
             'currency' => 'PKR',
         ];
     }

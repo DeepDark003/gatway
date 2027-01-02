@@ -13,6 +13,26 @@
     <div class="grid grid-2">
         <div class="card">
             <div class="card-body">
+                @if ($limits->limited())
+                    @php($maxAcc = $limits->maxAccounts())
+                    @php($usedAcc = $limits->used())
+                    @php($contact = auth()->user()->adminContact())
+                    <div class="limit-box">
+                        <h3>{{ __('Your account limits') }}</h3>
+                        @if ($maxAcc !== null)
+                            <div>{{ __('Accounts added: :used of :max', ['used' => $usedAcc, 'max' => $maxAcc]) }}</div>
+                            <div class="limit-meter {{ $usedAcc >= $maxAcc ? 'is-full' : '' }}"><span style="width: {{ $maxAcc > 0 ? min(100, round($usedAcc / $maxAcc * 100)) : 100 }}%"></span></div>
+                        @endif
+                        @if ($limits->maxPerBank() !== null)
+                            <div>{{ trans_choice('Up to :n account per bank / wallet.|Up to :n accounts per bank / wallet.', $limits->maxPerBank(), ['n' => $limits->maxPerBank()]) }}
+                                @if ($limits->bankNamesUsed()) {{ __('Already used:') }} <strong>{{ implode(', ', $limits->bankNamesUsed()) }}</strong>@endif
+                            </div>
+                        @endif
+                        <div class="hint">{{ __('Going over a limit saves the account as "waiting for admin approval"; it cannot receive payments until an admin approves it.') }}
+                            @if ($contact) {{ __('Admin on Telegram:') }} <a href="https://t.me/{{ $contact }}" target="_blank" rel="noopener">{{ '@'.$contact }}</a>@endif
+                        </div>
+                    </div>
+                @endif
                 <form method="POST" action="{{ route('admin.accounts.store') }}" enctype="multipart/form-data">
                     @csrf
                     <div class="form-row">
@@ -23,8 +43,8 @@
 
                     <div class="form-row">
                         <label for="channel">{{ __('Channel (payment method / company)') }}</label>
-                        <input id="channel" type="text" name="channel" value="{{ old('channel') }}" maxlength="50" list="channel-list" placeholder="{{ __('e.g. easypaisa, JazzCash, Raast, Bank') }}">
-                        <div class="hint">{{ __('Group accounts by method so you can put a whole method into maintenance at once. Optional.') }}</div>
+                        <input id="channel" type="text" name="channel" value="{{ old('channel') }}" maxlength="50" @required($limits->limited()) list="channel-list" placeholder="{{ __('e.g. easypaisa, JazzCash, Raast, Bank') }}">
+                        <div class="hint">{{ $limits->limited() ? __('Required: the bank / wallet this account belongs to.') : __('Group accounts by method so you can put a whole method into maintenance at once. Optional.') }}</div>
                         <datalist id="channel-list">
                             @foreach ($channels as $ch)<option value="{{ $ch }}">@endforeach
                             <option value="easypaisa"><option value="JazzCash"><option value="Raast"><option value="Bank">

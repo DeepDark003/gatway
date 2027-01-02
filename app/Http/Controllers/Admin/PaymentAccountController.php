@@ -13,6 +13,7 @@ use App\Payments\Exceptions\UnsupportedPayloadException;
 use App\Payments\PaymentService;
 use App\Payments\Providers\ProviderRegistry;
 use App\Payments\Raast\Iban;
+use App\Support\AccountLimits;
 use App\Support\Audit;
 use App\Support\Channels;
 use App\Support\LocalTime;
@@ -38,7 +39,7 @@ class PaymentAccountController extends Controller
 
         return view('admin.accounts.index', [
             'accounts' => PaymentAccount::query()
-                ->with('merchant:id,name')
+                ->with(['merchant:id,name', 'creator:id,name'])
                 ->withCount(['payments as paid_today' => $todayPaid])
                 ->withSum(['payments as volume_today' => $todayPaid], 'amount')
                 ->orderByDesc('is_active')
@@ -47,14 +48,16 @@ class PaymentAccountController extends Controller
                 ->paginate(25),
             'usableCount' => PaymentAccount::query()->usable()->get()->filter->canAccept()->count(),
             'channels' => $channels->overview(),
+            'pendingApproval' => PaymentAccount::query()->where('approval_status', 'pending')->count(),
         ]);
     }
 
-    public function create(Channels $channels): View
+    public function create(Request $request, Channels $channels): View
     {
         return view('admin.accounts.create', [
             'providers' => $this->providers->options(),
             'channels' => $channels->names(),
+            'limits' => AccountLimits::for($request->user()),
         ]);
     }
 
@@ -89,18 +92,30 @@ class PaymentAccountController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $limits = AccountLimits::for($request->user());
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'channel' => ['nullable', 'string', 'max:50'],
+            // Limited staff must say which bank / wallet it is, so the
+            // "one account per bank" limit can be checked.
+            'channel' => [$limits->limited() ? 'required_without:bank_name' : 'nullable', 'nullable', 'string', 'max:50'],
             'priority' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'daily_limit' => ['nullable', 'numeric', 'min:0'],
             'monthly_limit' => ['nullable', 'numeric', 'min:0'],
             ...$this->sourceRules(),
+        ], [
+            'channel.required_without' => __('Enter the bank / wallet (channel) of this account.'),
         ]);
+
+        $channel = filled($data['channel'] ?? null) ? trim($data['channel']) : null;
+        if ($channel === null && $limits->limited() && filled($data['bank_name'] ?? null)) {
+            $channel = trim($data['bank_name']);
+        }
+        $needsApproval = $limits->reasonFor($channel);
 
         $account = new PaymentAccount([
             'name' => $data['name'],
-            'channel' => filled($data['channel'] ?? null) ? trim($data['channel']) : null,
+            'channel' => $channel,
             'provider' => $data['provider'] ?? ProviderRegistry::AUTO,
             'priority' => $data['priority'] ?? 100,
             'daily_limit' => $data['daily_limit'] ?? null,
@@ -108,10 +123,13 @@ class PaymentAccountController extends Controller
         ]);
         $account->is_active = false;
         $account->decode_status = DecodeStatus::Pending;
+        $account->created_by = $request->user()->id;
+        $account->approval_status = $needsApproval ? 'pending' : 'approved';
+        $account->approval_note = $needsApproval;
 
         $this->applySource($request, $account, $data);
 
-        if ($account->isDecoded() && $request->boolean('activate')) {
+        if (! $needsApproval && $account->isDecoded() && $request->boolean('activate')) {
             $account->forceFill(['is_active' => true])->save();
         }
 
@@ -121,7 +139,16 @@ class PaymentAccountController extends Controller
             'method' => $data['method'],
             'decode_status' => $account->decode_status,
             'is_active' => $account->is_active,
+            'approval_status' => $account->approval_status,
         ]);
+
+        if ($needsApproval) {
+            $contact = $request->user()->adminContact();
+
+            return redirect()->route('admin.accounts.show', $account)->with('warning', $needsApproval.' '
+                .__('The account was saved but needs admin approval before it can receive payments.')
+                .($contact ? ' '.__('Contact :contact on Telegram.', ['contact' => '@'.$contact]) : ''));
+        }
 
         return redirect()->route('admin.accounts.show', $account)->with(...$this->decodeFlash($account));
     }
@@ -260,6 +287,19 @@ class PaymentAccountController extends Controller
             'sms_device_id' => ['nullable', 'integer', 'exists:sms_devices,id'],
             'qr_mode' => $qrModes === [] ? ['prohibited'] : ['nullable', 'string', Rule::in($qrModes)],
         ]);
+
+        // Moving an account to another bank counts against the same limits.
+        $newChannel = filled($data['channel'] ?? null) ? trim($data['channel']) : null;
+        $limits = AccountLimits::for($request->user());
+        if ($account->isApproved() && PaymentAccount::bankKey($newChannel) !== PaymentAccount::bankKey($account->channel)
+            && $account->created_by === $request->user()->id
+            && ($reason = $limits->reasonFor($newChannel, $account->id))) {
+            $contact = $request->user()->adminContact();
+
+            return back()->withInput()->withErrors(['channel' => $reason.' '.__('Ask an admin to approve it.')
+                .($contact ? ' '.__('Contact :contact on Telegram.', ['contact' => '@'.$contact]) : '')]);
+        }
+
         $account->fill([
             ...$data,
             'channel' => filled($data['channel'] ?? null) ? trim($data['channel']) : null,
@@ -315,6 +355,10 @@ class PaymentAccountController extends Controller
 
     public function toggle(PaymentAccount $account): RedirectResponse
     {
+        if (! $account->is_active && ! $account->isApproved()) {
+            return back()->with('error', __('This account is waiting for admin approval.'));
+        }
+
         if (! $account->is_active && ! $account->isDecoded()) {
             return back()->with('error', __('Only accounts with a successfully decoded QR can be activated.'));
         }
@@ -323,6 +367,49 @@ class PaymentAccountController extends Controller
         Audit::log($account->is_active ? 'account.enabled' : 'account.disabled', $account);
 
         return back()->with('success', $account->is_active ? __('Account enabled.') : __('Account disabled.'));
+    }
+
+    /**
+     * Admin authority: let an account that went over a limit (or repeats a
+     * bank) receive payments. It is switched on when its QR is verified.
+     */
+    public function approve(Request $request, PaymentAccount $account): RedirectResponse
+    {
+        if ($account->isApproved()) {
+            return back()->with('error', __('This account is already approved.'));
+        }
+
+        $account->forceFill([
+            'approval_status' => 'approved',
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+            'is_active' => $account->isDecoded(),
+        ])->save();
+
+        Audit::log('account.approved', $account, ['approval_status' => 'pending'], ['approval_status' => 'approved', 'is_active' => $account->is_active]);
+
+        return back()->with('success', __('Account ":name" approved.', ['name' => $account->name]));
+    }
+
+    public function reject(Request $request, PaymentAccount $account): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:255']]);
+
+        if ($account->isApproved()) {
+            return back()->with('error', __('This account is already approved.'));
+        }
+
+        $account->forceFill([
+            'approval_status' => 'rejected',
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+            'approval_note' => $data['note'] ?? $account->approval_note,
+            'is_active' => false,
+        ])->save();
+
+        Audit::log('account.rejected', $account, ['approval_status' => 'pending'], ['approval_status' => 'rejected']);
+
+        return back()->with('success', __('Account ":name" rejected.', ['name' => $account->name]));
     }
 
     /**

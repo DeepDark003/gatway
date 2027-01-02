@@ -73,6 +73,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('mlogin-ip:'.$request->ip()),
         ]);
 
+        // Google Authenticator step of the merchant sign-in.
+        RateLimiter::for('merchant-2fa', fn (Request $request) => [
+            Limit::perMinute(6)->by('m2fa:'.(int) ($request->session()->get('merchant_2fa.id') ?? 0).'|'.$request->ip()),
+            Limit::perMinute(20)->by('m2fa-ip:'.$request->ip()),
+        ]);
+
         // Password confirmations and credential checks in the merchant portal.
         RateLimiter::for('merchant-sensitive', fn (Request $request) => Limit::perMinute(10)->by('msens:'.($request->user('merchant')?->id ?? $request->ip())));
 

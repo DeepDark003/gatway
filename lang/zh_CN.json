@@ -1193,5 +1193,15 @@
     "Finance": "交易管理",
     "Telegram bot guide": "Telegram 机器人指南",
     "New to this? Follow the": "第一次配置？请按照",
-    "step-by-step Telegram bot guide": "Telegram 机器人分步指南"
+    "step-by-step Telegram bot guide": "Telegram 机器人分步指南",
+    "Google Authenticator": "谷歌验证器",
+    "Open Google Authenticator on your phone and enter the 6-digit code for this account.": "请打开手机上的谷歌验证器（Google Authenticator），输入本账户的 6 位动态码。",
+    "Authenticator code": "动态验证码",
+    "Verify and sign in": "验证并登录",
+    "Lost your phone? Ask the gateway admin for a one-time code and enter it above.": "手机丢失？请联系平台管理员获取一次性验证码，并在上方输入。",
+    "Back to sign in": "返回登录",
+    "Google Authenticator is not set up for this account yet. Ask the gateway admin for your QR code.": "该账户尚未配置谷歌验证器，请联系平台管理员获取二维码。",
+    "Please sign in again.": "请重新登录。",
+    "Too many wrong codes. Sign in again.": "验证码错误次数过多，请重新登录。",
+    "That code is not right. Enter the 6-digit code shown in Google Authenticator now.": "验证码不正确，请输入谷歌验证器当前显示的 6 位数字。"
 }

@@ -9,7 +9,7 @@
     $pageTitle = __(html_entity_decode(trim($__env->yieldContent('title', 'Admin')), ENT_QUOTES));
 @endphp
     <title>{{ $pageTitle }} · {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=31">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=32">
     @include('partials.theme-head')
 </head>
 <body>
@@ -20,6 +20,7 @@
     $can = fn (string $p) => $admin->hasPermission($p);
     $pendingPayouts = $can('payouts.view') ? \App\Models\Payout::query()->where('status', 'pending')->count() : 0;
     $pendingRequests = $can('requests.review') ? \App\Models\MerchantRequest::query()->where('status', 'pending')->count() : 0;
+    $pendingAccounts = $can('accounts.approve') ? \App\Models\PaymentAccount::query()->where('approval_status', 'pending')->count() : 0;
 
     // Side menu: [label, icon, items]; item = [url, label, icon, active, allowed, badge].
     $item = fn (string $route, string $label, string $icon, string $pattern, ?string $perm = null, $badge = null, array $params = []) => [
@@ -55,6 +56,7 @@
             $settingsItem('api', 'API', 'code'),
             $settingsItem('verification', 'Verification', 'shield'),
             $settingsItem('telegram', 'Telegram', 'send'),
+            $item('admin.telegram.campaigns', 'Telegram campaigns', 'send', 'admin.telegram.campaigns*', 'telegram.broadcast'),
             $item('admin.telegram.guide', 'Telegram bot guide', 'book', 'admin.telegram.guide', 'settings.manage'),
         ]],
         [__('Logs'), 'list', [
@@ -63,7 +65,8 @@
             $item('admin.logs.audit', 'Audit Log', 'clipboard', 'admin.logs.audit', 'logs.view'),
         ]],
         [__('Staff management'), 'users', [
-            [route('admin.admins.index'), __('Staff & Roles'), 'users', request()->routeIs('admin.admins.*'), $admin->isSuperAdmin(), null],
+            [route('admin.admins.index'), __('Staff'), 'users', request()->routeIs('admin.admins.*'), $admin->isSuperAdmin(), null],
+            [route('admin.roles.index'), __('Roles & limits'), 'shield', request()->routeIs('admin.roles.*'), $admin->isSuperAdmin(), null],
             [route('admin.staff-activity.index'), __('Staff Activity'), 'activity', request()->routeIs('admin.staff-activity.*'), $admin->isSuperAdmin(), null],
         ]],
     ];
@@ -75,7 +78,7 @@
             if ($entry[3] && $entry[4]) { $crumbGroup = [$groupLabel, $entry[1], $entry[0]]; break 2; }
         }
     }
-    $alerts = $pendingPayouts + $pendingRequests;
+    $alerts = $pendingPayouts + $pendingRequests + $pendingAccounts;
 @endphp
 <div class="admin">
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
@@ -138,9 +141,12 @@
             <span class="topbar-title">{{ $pageTitle }}</span>
 
             <div class="topbar-user">
+                @if (! $admin->isSuperAdmin() && ($adminContact = $admin->adminContact()))
+                    <a href="https://t.me/{{ $adminContact }}" target="_blank" rel="noopener" class="topbar-contact" title="{{ __('Need approval or a higher limit? Message your admin on Telegram.') }}"><x-icon name="send" :size="14" /> {{ __('Admin') }}: {{ '@'.$adminContact }}</a>
+                @endif
                 <a href="{{ route('docs') }}" target="_blank" rel="noopener" class="topbar-icon" title="{{ __('API Docs') }}"><x-icon name="book" :size="18" /></a>
                 @if ($alerts)
-                    <a href="{{ $pendingPayouts ? route('admin.payouts.index') : route('admin.requests.index') }}" class="topbar-icon" title="{{ __('Pending items') }}">
+                    <a href="{{ $pendingPayouts ? route('admin.payouts.index') : ($pendingRequests ? route('admin.requests.index') : route('admin.accounts.index')) }}" class="topbar-icon" title="{{ __('Pending items') }}">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
                         <span class="dot">{{ $alerts }}</span>
                     </a>
@@ -167,6 +173,9 @@
         <main class="content">
             @if (session('success'))
                 <div class="alert alert--success">{{ session('success') }}</div>
+            @endif
+            @if (session('warning'))
+                <div class="alert alert--warning">{{ session('warning') }}</div>
             @endif
             @if (session('error'))
                 <div class="alert alert--danger">{{ session('error') }}</div>

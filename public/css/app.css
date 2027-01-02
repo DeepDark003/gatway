@@ -976,3 +976,21 @@ td.mono, td .mono, td.nowrap { white-space: nowrap; }
     .guide-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .guide-methods { grid-template-columns: 1fr; }
 }
+
+/* ---- Roles, approvals, 2FA (2027-01) ---- */
+.topbar-contact { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; margin-right: 6px; border-radius: 14px; background: var(--primary-soft, #e6f4ff); color: var(--primary, #1677ff); font-size: 12px; white-space: nowrap; text-decoration: none; }
+.topbar-contact:hover { filter: brightness(.96); }
+.limit-box { border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; background: var(--surface-2, #fafafa); margin-bottom: 16px; }
+.limit-box h3 { margin: 0 0 8px; font-size: 14px; }
+.limit-box ul { margin: 0; padding-left: 18px; }
+.limit-meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 6px 0 2px; }
+.limit-meter > span { display: block; height: 100%; background: var(--primary, #1677ff); }
+.limit-meter.is-full > span { background: var(--danger, #ff4d4f); }
+.totp-card { display: grid; grid-template-columns: 180px 1fr; gap: 18px; align-items: start; }
+.totp-qr { width: 180px; height: 180px; border: 1px solid var(--border); border-radius: 6px; background: #fff; padding: 6px; }
+.totp-qr svg { width: 100%; height: 100%; display: block; }
+.totp-key { font-family: var(--mono, monospace); font-size: 15px; letter-spacing: 1px; word-break: break-all; }
+.code-input { font-family: var(--mono, monospace); font-size: 22px; letter-spacing: 6px; text-align: center; }
+.perm-group-tools { float: right; font-weight: 400; font-size: 12px; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--primary, #1677ff); cursor: pointer; font: inherit; }
+@media (max-width: 720px) { .totp-card { grid-template-columns: 1fr; } .topbar-contact { display: none; } }

@@ -16,6 +16,11 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SettlementController;
 use App\Http\Controllers\Admin\SmsController;
 use App\Http\Controllers\Admin\StaffActivityController;
+use App\Http\Controllers\Admin\StaffRoleController;
+use App\Http\Controllers\Admin\BalanceAdjustmentController;
+use App\Http\Controllers\Admin\MerchantSecurityController;
+use App\Http\Controllers\Admin\MerchantTelegramController;
+use App\Http\Controllers\Admin\TelegramCampaignController;
 use App\Http\Controllers\Admin\TelegramController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\CheckoutController;
@@ -50,6 +55,8 @@ Route::prefix('merchant')->name('merchant.')->middleware('panel.locale:merchant'
     Route::middleware('guest:merchant')->group(function () {
         Route::get('login', [MerchantAuthController::class, 'showLogin'])->name('login');
         Route::post('login', [MerchantAuthController::class, 'login'])->middleware('throttle:merchant-login')->name('login.attempt');
+        Route::get('login/2fa', [MerchantAuthController::class, 'showTwoFactor'])->name('login.2fa');
+        Route::post('login/2fa', [MerchantAuthController::class, 'verifyTwoFactor'])->middleware('throttle:merchant-2fa')->name('login.2fa.verify');
     });
 
     Route::middleware('merchant.portal')->group(function () {
@@ -106,6 +113,8 @@ Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(
         Route::post('accounts/{account}/toggle', [PaymentAccountController::class, 'toggle'])->middleware('perm:accounts.manage')->name('accounts.toggle');
         Route::post('accounts/{account}/maintenance', [PaymentAccountController::class, 'maintenance'])->middleware('perm:accounts.manage')->name('accounts.maintenance');
         Route::delete('accounts/{account}', [PaymentAccountController::class, 'destroy'])->middleware('perm:accounts.delete')->name('accounts.destroy');
+        Route::post('accounts/{account}/approve', [PaymentAccountController::class, 'approve'])->middleware('perm:accounts.approve')->name('accounts.approve');
+        Route::post('accounts/{account}/reject', [PaymentAccountController::class, 'reject'])->middleware('perm:accounts.approve')->name('accounts.reject');
 
         Route::get('merchants', [MerchantController::class, 'index'])->middleware('perm:merchants.view')->name('merchants.index');
         Route::get('merchants/create', [MerchantController::class, 'create'])->middleware('perm:merchants.manage')->name('merchants.create');
@@ -117,6 +126,12 @@ Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(
         Route::post('merchants/{merchant}/toggle', [MerchantController::class, 'toggle'])->middleware('perm:merchants.manage')->name('merchants.toggle');
         Route::post('merchants/{merchant}/portal-password', [MerchantController::class, 'resetPortalPassword'])->middleware('perm:merchants.manage')->name('merchants.portal-password');
         Route::post('merchants/{merchant}/test-payin', [MerchantController::class, 'testPayIn'])->middleware(['throttle:payin-test', 'perm:merchants.manage'])->name('merchants.test');
+        Route::post('merchants/{merchant}/2fa/reset', [MerchantSecurityController::class, 'reset'])->middleware('perm:merchants.2fa_reset')->name('merchants.2fa.reset');
+        Route::post('merchants/{merchant}/2fa/toggle', [MerchantSecurityController::class, 'toggle'])->middleware('perm:merchants.2fa_toggle')->name('merchants.2fa.toggle');
+        Route::post('merchants/{merchant}/2fa/bypass', [MerchantSecurityController::class, 'bypass'])->middleware('perm:merchants.2fa_bypass')->name('merchants.2fa.bypass');
+        Route::post('merchants/{merchant}/balance', [BalanceAdjustmentController::class, 'store'])->middleware('perm:merchants.balance')->name('merchants.balance');
+        Route::post('merchants/{merchant}/telegram/info', [MerchantTelegramController::class, 'sendInfo'])->middleware('perm:merchants.telegram_send')->name('merchants.telegram.info');
+        Route::post('merchants/{merchant}/telegram/status', [MerchantTelegramController::class, 'sendStatus'])->middleware('perm:merchants.telegram_send')->name('merchants.telegram.status');
 
         Route::get('requests', [MerchantRequestController::class, 'index'])->middleware('perm:requests.submit,requests.review')->name('requests.index');
         Route::get('requests/create', [MerchantRequestController::class, 'create'])->middleware('perm:requests.submit')->name('requests.create');
@@ -137,6 +152,9 @@ Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(
         Route::put('settings/{tab}', [SettingsController::class, 'update'])->middleware('perm:settings.manage')->name('settings.update')->whereIn('tab', SettingsController::TABS);
         Route::post('settings/verification/key', [SettingsController::class, 'regenerateVerifierKey'])->middleware('perm:settings.manage')->name('settings.verifier-key');
         Route::get('telegram/guide', [TelegramController::class, 'guide'])->middleware('perm:settings.manage')->name('telegram.guide');
+        Route::get('telegram/campaigns', [TelegramCampaignController::class, 'index'])->middleware('perm:telegram.broadcast')->name('telegram.campaigns');
+        Route::post('telegram/campaigns', [TelegramCampaignController::class, 'store'])->middleware(['perm:telegram.broadcast', 'throttle:10,1'])->name('telegram.campaigns.store');
+        Route::post('telegram/campaigns/schedule', [TelegramCampaignController::class, 'schedule'])->middleware('perm:telegram.broadcast')->name('telegram.campaigns.schedule');
         Route::post('telegram/settings', [TelegramController::class, 'save'])->middleware('perm:settings.manage')->name('telegram.save');
         Route::post('telegram/webhook', [TelegramController::class, 'setWebhook'])->middleware('perm:settings.manage')->name('telegram.webhook');
         Route::delete('telegram/webhook', [TelegramController::class, 'deleteWebhook'])->middleware('perm:settings.manage')->name('telegram.webhook.delete');
@@ -175,6 +193,12 @@ Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(
             Route::get('admins/{user}/edit', [AdminUserController::class, 'edit'])->name('admins.edit');
             Route::put('admins/{user}', [AdminUserController::class, 'update'])->name('admins.update');
             Route::post('admins/{user}/toggle', [AdminUserController::class, 'toggle'])->name('admins.toggle');
+            Route::get('roles', [StaffRoleController::class, 'index'])->name('roles.index');
+            Route::get('roles/create', [StaffRoleController::class, 'create'])->name('roles.create');
+            Route::post('roles', [StaffRoleController::class, 'store'])->name('roles.store');
+            Route::get('roles/{role}/edit', [StaffRoleController::class, 'edit'])->name('roles.edit');
+            Route::put('roles/{role}', [StaffRoleController::class, 'update'])->name('roles.update');
+            Route::delete('roles/{role}', [StaffRoleController::class, 'destroy'])->name('roles.destroy');
         });
 
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
