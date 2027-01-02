@@ -145,6 +145,7 @@ Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(
 
         Route::get('transactions', [TransactionController::class, 'index'])->middleware('perm:transactions.view')->name('transactions.index');
         Route::get('transactions/export', [TransactionController::class, 'export'])->middleware('perm:transactions.view')->name('transactions.export');
+        Route::post('transactions/bulk', [TransactionController::class, 'bulk'])->middleware('perm:transactions.manage')->name('transactions.bulk');
         Route::get('transactions/{payment}', [TransactionController::class, 'show'])->middleware('perm:transactions.view')->name('transactions.show');
         Route::post('transactions/{payment}/paid', [TransactionController::class, 'markPaid'])->middleware('perm:transactions.manage')->name('transactions.paid');
         Route::post('transactions/{payment}/failed', [TransactionController::class, 'markFailed'])->middleware('perm:transactions.manage')->name('transactions.failed');

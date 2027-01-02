@@ -23,6 +23,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TransactionController extends Controller
 {
+    /** The most transactions one bulk action may change. */
+    private const BULK_MAX = 200;
+
     public function __construct(private readonly PaymentService $payments) {}
 
     public function index(Request $request): View
@@ -93,6 +96,39 @@ class TransactionController extends Controller
         $amount = round((float) $data['amount'], 2);
         $fee = round((float) $data['fee'], 2);
         $net = round($amount - $fee, 2);
+
+        $old = $this->adjust($request, $payment, $amount, $fee, $data['reason']);
+
+        if ($old === null) {
+            return back()->with('error', __('Only an approved (paid) payment can have its amount changed.'));
+        }
+
+        if ($old['amount'] === $amount && $old['fee'] === $fee) {
+            return back()->with('success', __('Nothing changed: the amount and fee are the same as before.'));
+        }
+
+        $diff = round($net - $old['net'], 2);
+        $payment->refresh();
+
+        return back()->with('success', sprintf(
+            __('Amount updated: PKR %s → %s, fee %s → %s, net %s → %s. Merchant balance %s PKR %s (available now PKR %s). No callback was sent.'),
+            number_format($old['amount'], 2), number_format($amount, 2),
+            number_format($old['fee'], 2), number_format($fee, 2),
+            number_format($old['net'], 2), number_format($net, 2),
+            $diff >= 0 ? '+' : '−', number_format(abs($diff), 2),
+            number_format($payment->merchant->availableBalance(), 2),
+        ));
+    }
+
+    /**
+     * Set a paid payment's amount and fee (net = amount − fee) and log it.
+     * Returns the old figures, or null when the payment is not paid.
+     *
+     * @return array{amount: float, fee: float, net: float}|null
+     */
+    private function adjust(Request $request, Payment $payment, float $amount, float $fee, string $reason): ?array
+    {
+        $net = round($amount - $fee, 2);
         $money = static fn (float $v): string => number_format($v, 2, '.', '');
 
         $old = DB::transaction(function () use ($payment, $amount, $fee, $net, $money) {
@@ -113,37 +149,161 @@ class TransactionController extends Controller
             return $old;
         });
 
-        if ($old === null) {
-            return back()->with('error', __('Only an approved (paid) payment can have its amount changed.'));
-        }
-
-        if ($old['amount'] === $amount && $old['fee'] === $fee) {
-            return back()->with('success', __('Nothing changed: the amount and fee are the same as before.'));
+        if ($old === null || ($old['amount'] === $amount && $old['fee'] === $fee)) {
+            return $old;
         }
 
         $change = [
             'old_amount' => $money($old['amount']), 'new_amount' => $money($amount),
             'old_fee' => $money($old['fee']), 'new_fee' => $money($fee),
             'old_net' => $money($old['net']), 'new_net' => $money($net),
-            'reason' => $data['reason'],
+            'reason' => $reason,
         ];
 
         $this->payments->log($payment, 'amount_adjusted', null, null, 'admin:'.$request->user()->id, $change, $request->ip());
         Audit::log('payment.amount_adjusted', $payment,
             ['amount' => $change['old_amount'], 'fee_amount' => $change['old_fee'], 'net_amount' => $change['old_net']],
-            ['amount' => $change['new_amount'], 'fee_amount' => $change['new_fee'], 'net_amount' => $change['new_net'], 'reason' => $data['reason']]);
+            ['amount' => $change['new_amount'], 'fee_amount' => $change['new_fee'], 'net_amount' => $change['new_net'], 'reason' => $reason]);
 
-        $diff = round($net - $old['net'], 2);
-        $payment->refresh();
+        return $old;
+    }
 
-        return back()->with('success', sprintf(
-            __('Amount updated: PKR %s → %s, fee %s → %s, net %s → %s. Merchant balance %s PKR %s (available now PKR %s). No callback was sent.'),
-            number_format($old['amount'], 2), number_format($amount, 2),
-            number_format($old['fee'], 2), number_format($fee, 2),
-            number_format($old['net'], 2), number_format($net, 2),
-            $diff >= 0 ? '+' : '−', number_format(abs($diff), 2),
-            number_format($payment->merchant->availableBalance(), 2),
-        ));
+    /**
+     * Approve, reject or edit many payments at once (ticked in the list).
+     * Each payment goes through the same rules as its own button; the ones a
+     * rule does not allow are skipped and counted. Staff only reach payments
+     * in their own data.
+     */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['paid', 'reject', 'edit'])],
+            'ids' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX],
+            'ids.*' => ['integer'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'reason' => ['nullable', 'string', 'max:255', 'required_if:action,edit'],
+            'amount' => ['nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:99999999'],
+            'fee' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'fee_type' => ['nullable', Rule::in(['pkr', 'percent'])],
+        ], [
+            'ids.required' => 'Tick at least one transaction first.',
+            'ids.max' => 'At most '.self::BULK_MAX.' transactions at once.',
+            'reason.required_if' => 'Write why the amounts are being changed (the merchant sees this).',
+        ]);
+
+        $selected = DataScope::current()->payments(Payment::query())
+            ->whereIn('id', array_unique(array_map('intval', $data['ids'])))
+            ->orderBy('id')->get();
+
+        if ($selected->isEmpty()) {
+            return back()->with('error', __('None of the ticked transactions can be changed by you.'));
+        }
+
+        $actor = 'admin:'.$request->user()->id;
+        $done = 0;
+        $skipped = [];
+
+        if ($data['action'] === 'paid') {
+            foreach ($selected as $payment) {
+                $from = $payment->status;
+                if ($from === PaymentStatus::Paid) {
+                    $skipped[] = $payment->transaction_id;
+
+                    continue;
+                }
+                $extra = array_filter(['note' => $data['note'] ?? null, 'late' => $from === PaymentStatus::Expired, 'override' => $from->isFinal(), 'bulk' => true]);
+                if ($this->payments->override($payment, PaymentStatus::Paid, $actor, $extra, $request->ip())) {
+                    Audit::log('payment.marked_paid', $payment, ['status' => $from->value], ['status' => 'paid'] + $extra);
+                    $done++;
+                } else {
+                    $skipped[] = $payment->transaction_id;
+                }
+            }
+
+            return $this->bulkResult($done, $skipped, ':done marked as paid. The merchants are being notified.');
+        }
+
+        if ($data['action'] === 'reject') {
+            if (blank($data['reason'] ?? null) && $selected->contains(fn (Payment $p) => $p->status === PaymentStatus::Paid)) {
+                return back()->withInput()->withErrors(['reason' => __('Some ticked transactions are paid: write why they are being rejected (their money leaves the merchant balance).')]);
+            }
+
+            foreach ($selected as $payment) {
+                $from = $payment->status;
+                if ($from === PaymentStatus::Failed) {
+                    $skipped[] = $payment->transaction_id;
+
+                    continue;
+                }
+                $extra = array_filter(['note' => $data['reason'] ?? null, 'override' => $from->isFinal(), 'reversed' => $from === PaymentStatus::Paid, 'bulk' => true]);
+                if ($this->payments->override($payment, PaymentStatus::Failed, $actor, $extra, $request->ip())) {
+                    Audit::log($from === PaymentStatus::Paid ? 'payment.reversed' : 'payment.marked_failed', $payment, ['status' => $from->value], ['status' => 'failed'] + $extra);
+                    $done++;
+                } else {
+                    $skipped[] = $payment->transaction_id;
+                }
+            }
+
+            return $this->bulkResult($done, $skipped, ':done rejected (marked as failed).');
+        }
+
+        // Edit: a new amount and/or fee for every ticked paid payment.
+        if (blank($data['amount'] ?? null) && blank($data['fee'] ?? null)) {
+            return back()->withInput()->withErrors(['amount' => __('Enter a new amount, a new fee, or both.')]);
+        }
+        if (($data['fee_type'] ?? 'pkr') === 'percent' && filled($data['fee'] ?? null) && (float) $data['fee'] > 100) {
+            return back()->withInput()->withErrors(['fee' => __('A fee in percent cannot be more than 100.')]);
+        }
+
+        $same = 0;
+        foreach ($selected as $payment) {
+            if ($payment->status !== PaymentStatus::Paid) {
+                $skipped[] = $payment->transaction_id;
+
+                continue;
+            }
+            $amount = filled($data['amount'] ?? null) ? round((float) $data['amount'], 2) : (float) $payment->amount;
+            $fee = match (true) {
+                blank($data['fee'] ?? null) => (float) $payment->fee_amount,
+                ($data['fee_type'] ?? 'pkr') === 'percent' => round($amount * (float) $data['fee'] / 100, 2),
+                default => round((float) $data['fee'], 2),
+            };
+            if ($fee > $amount) {
+                $skipped[] = $payment->transaction_id;
+
+                continue;
+            }
+            $old = $this->adjust($request, $payment, $amount, $fee, $data['reason']);
+            if ($old === null) {
+                $skipped[] = $payment->transaction_id;
+            } elseif ($old['amount'] !== $amount || $old['fee'] !== $fee) {
+                $done++;
+            } else {
+                $same++;
+            }
+        }
+
+        return $this->bulkResult($done, $skipped, ':done updated. Merchant balances follow automatically; no callback was sent.', 'Only paid transactions can be edited; the fee cannot be more than the amount.', $same);
+    }
+
+    /**
+     * @param  list<string>  $skipped
+     */
+    private function bulkResult(int $done, array $skipped, string $message, ?string $skipWhy = null, int $same = 0): RedirectResponse
+    {
+        $text = __($message, ['done' => $done]);
+        if ($same > 0) {
+            $text .= ' '.__(':count already had these values (nothing to change).', ['count' => $same]);
+        }
+        if ($skipped) {
+            $list = implode(', ', array_slice($skipped, 0, 5)).(count($skipped) > 5 ? ' …' : '');
+            $text .= ' '.__(':count skipped (not allowed in their status): :list.', ['count' => count($skipped), 'list' => $list]);
+            if ($skipWhy) {
+                $text .= ' '.__($skipWhy);
+            }
+        }
+
+        return back()->with($done > 0 || ($same > 0 && ! $skipped) ? 'success' : 'warning', $text);
     }
 
     /**

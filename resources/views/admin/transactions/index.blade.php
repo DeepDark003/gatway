@@ -72,10 +72,24 @@
     </div>
 
     <div class="card">
+        @if ($canManage)
+            {{-- Bulk actions: tick rows, then approve, reject or edit them together. --}}
+            <div class="bulk-bar" id="bulk-bar" hidden>
+                <span class="bulk-count"><b id="bulk-n">0</b> {{ __('selected') }}</span>
+                <span class="bulk-sum muted" id="bulk-sum"></span>
+                <div class="actions">
+                    <button type="button" class="btn btn--sm btn--primary" data-bulk-open="paid">{{ __('Mark paid') }}</button>
+                    <button type="button" class="btn btn--sm btn--danger" data-bulk-open="reject">{{ __('Reject') }}</button>
+                    <button type="button" class="btn btn--sm" data-bulk-open="edit">{{ __('Edit amount / fee') }}</button>
+                    <button type="button" class="btn btn--sm btn--link" id="bulk-clear">{{ __('Clear') }}</button>
+                </div>
+            </div>
+        @endif
         <div class="table-wrap">
             <table>
                 <thead>
                 <tr>
+                    @if ($canManage)<th class="check-col"><input type="checkbox" id="bulk-all" aria-label="{{ __('Select all on this page') }}"></th>@endif
                     <th>{{ __('Transaction') }}</th>
                     <th>{{ __('Order') }}</th>
                     <th>{{ __('Merchant') }}</th>
@@ -93,6 +107,9 @@
                 @forelse ($payments as $payment)
                     @php($method = $payment->verified_by === null ? null : (str_starts_with($payment->verified_by, 'admin') ? 'admin' : $payment->verified_by))
                     <tr>
+                        @if ($canManage)
+                            <td class="check-col"><input type="checkbox" class="bulk-pick" value="{{ $payment->id }}" data-status="{{ $payment->status->value }}" data-amount="{{ $payment->amount }}" aria-label="{{ __('Select') }} {{ $payment->transaction_id }}"></td>
+                        @endif
                         <td>
                             <a href="{{ route('admin.transactions.show', $payment) }}" class="mono">{{ $payment->transaction_id }}</a>
                             <div class="muted mono" style="font-size: .75rem">{{ $payment->payment_id }}</div>
@@ -136,11 +153,134 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $canManage ? 11 : 10 }}" class="empty">{{ __('No transactions match these filters.') }}</td></tr>
+                    <tr><td colspan="{{ $canManage ? 12 : 10 }}" class="empty">{{ __('No transactions match these filters.') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>
         </div>
         {{ $payments->links() }}
     </div>
+
+    @if ($canManage)
+        <dialog class="bulk-dialog" id="bulk-paid">
+            <form method="POST" action="{{ route('admin.transactions.bulk') }}" data-bulk-form>
+                @csrf
+                <input type="hidden" name="action" value="paid">
+                <h3>{{ __('Mark as paid') }} · <span data-bulk-n></span></h3>
+                <p class="muted">{{ __('Confirm the money arrived for every ticked transaction. Already paid ones are skipped. Merchants get their callback and balance.') }}</p>
+                <div class="form-row">
+                    <label for="bulk-note">{{ __('Note (optional)') }}</label>
+                    <input id="bulk-note" type="text" name="note" maxlength="255" placeholder="{{ __('e.g. checked in the bank statement') }}">
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" data-bulk-close>{{ __('Cancel') }}</button>
+                    <button type="submit" class="btn btn--primary">{{ __('Mark paid') }}</button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="bulk-dialog" id="bulk-reject">
+            <form method="POST" action="{{ route('admin.transactions.bulk') }}" data-bulk-form>
+                @csrf
+                <input type="hidden" name="action" value="reject">
+                <h3>{{ __('Reject') }} · <span data-bulk-n></span></h3>
+                <p class="muted">{{ __('Ticked transactions are marked as failed. Already failed ones are skipped.') }}</p>
+                <p class="alert alert--warning" data-bulk-paid-warn hidden>{{ __('Some ticked transactions are paid: rejecting them takes their money out of the merchant balance, so a reason is required.') }}</p>
+                <div class="form-row">
+                    <label for="bulk-reason">{{ __('Reason') }}</label>
+                    <input id="bulk-reason" type="text" name="reason" maxlength="255" placeholder="{{ __('e.g. money never arrived') }}">
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" data-bulk-close>{{ __('Cancel') }}</button>
+                    <button type="submit" class="btn btn--danger">{{ __('Reject') }}</button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="bulk-dialog" id="bulk-edit">
+            <form method="POST" action="{{ route('admin.transactions.bulk') }}" data-bulk-form>
+                @csrf
+                <input type="hidden" name="action" value="edit">
+                <h3>{{ __('Edit amount / fee') }} · <span data-bulk-n></span></h3>
+                <p class="muted">{{ __('Only paid transactions are changed; others are skipped. Leave a box empty to keep each transaction\'s own value. Net = amount − fee, and merchant balances follow. No callback is sent.') }}</p>
+                <div class="bulk-grid">
+                    <div class="form-row">
+                        <label for="bulk-amount">{{ __('New amount (PKR)') }}</label>
+                        <input id="bulk-amount" type="number" name="amount" step="0.01" min="0.01" placeholder="{{ __('keep') }}">
+                    </div>
+                    <div class="form-row">
+                        <label for="bulk-fee">{{ __('New fee') }}</label>
+                        <div class="input-group">
+                            <input id="bulk-fee" type="number" name="fee" step="0.01" min="0" placeholder="{{ __('keep') }}">
+                            <select name="fee_type" aria-label="{{ __('Fee type') }}">
+                                <option value="pkr">PKR</option>
+                                <option value="percent">% {{ __('of amount') }}</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label for="bulk-edit-reason">{{ __('Reason (the merchant sees this)') }}</label>
+                    <input id="bulk-edit-reason" type="text" name="reason" maxlength="255" required placeholder="{{ __('e.g. tax was not charged') }}">
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" data-bulk-close>{{ __('Cancel') }}</button>
+                    <button type="submit" class="btn btn--primary">{{ __('Save changes') }}</button>
+                </div>
+            </form>
+        </dialog>
+
+        <script>
+            (function () {
+                var picks = function () { return Array.prototype.slice.call(document.querySelectorAll('.bulk-pick')); };
+                var chosen = function () { return picks().filter(function (c) { return c.checked; }); };
+                var bar = document.getElementById('bulk-bar');
+                var all = document.getElementById('bulk-all');
+
+                function refresh() {
+                    var sel = chosen();
+                    var total = sel.reduce(function (s, c) { return s + parseFloat(c.dataset.amount || 0); }, 0);
+                    bar.hidden = sel.length === 0;
+                    document.getElementById('bulk-n').textContent = sel.length;
+                    document.getElementById('bulk-sum').textContent = sel.length ? 'PKR ' + total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '';
+                    all.checked = sel.length > 0 && sel.length === picks().length;
+                    all.indeterminate = sel.length > 0 && sel.length < picks().length;
+                    picks().forEach(function (c) { c.closest('tr').classList.toggle('is-picked', c.checked); });
+                }
+
+                all.addEventListener('change', function () { picks().forEach(function (c) { c.checked = all.checked; }); refresh(); });
+                picks().forEach(function (c) { c.addEventListener('change', refresh); });
+                document.getElementById('bulk-clear').addEventListener('click', function () { picks().forEach(function (c) { c.checked = false; }); refresh(); });
+
+                document.querySelectorAll('[data-bulk-open]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var sel = chosen();
+                        var dlg = document.getElementById('bulk-' + btn.dataset.bulkOpen);
+                        dlg.querySelectorAll('[data-bulk-n]').forEach(function (n) { n.textContent = sel.length + ' ' + (sel.length === 1 ? @json(__('transaction')) : @json(__('transactions'))); });
+                        var paidPicked = sel.some(function (c) { return c.dataset.status === 'paid'; });
+                        var warn = dlg.querySelector('[data-bulk-paid-warn]');
+                        if (warn) {
+                            warn.hidden = !paidPicked;
+                            dlg.querySelector('[name=reason]').required = paidPicked;
+                        }
+                        dlg.showModal();
+                    });
+                });
+                document.querySelectorAll('[data-bulk-close]').forEach(function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
+
+                // The ticked ids travel with whichever dialog is submitted.
+                document.querySelectorAll('[data-bulk-form]').forEach(function (form) {
+                    form.addEventListener('submit', function () {
+                        form.querySelectorAll('input[name="ids[]"]').forEach(function (i) { i.remove(); });
+                        chosen().forEach(function (c) {
+                            var i = document.createElement('input');
+                            i.type = 'hidden'; i.name = 'ids[]'; i.value = c.value;
+                            form.appendChild(i);
+                        });
+                    });
+                });
+                refresh();
+            })();
+        </script>
+    @endif
 @endsection

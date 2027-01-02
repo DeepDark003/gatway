@@ -9,7 +9,7 @@
     $pageTitle = __(html_entity_decode(trim($__env->yieldContent('title', 'Admin')), ENT_QUOTES));
 @endphp
     <title>{{ $pageTitle }} · {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=35">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=36">
     @include('partials.theme-head')
 </head>
 <body>
