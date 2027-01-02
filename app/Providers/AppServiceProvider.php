@@ -82,13 +82,26 @@ class AppServiceProvider extends ServiceProvider
         // Password confirmations and credential checks in the merchant portal.
         RateLimiter::for('merchant-sensitive', fn (Request $request) => Limit::perMinute(10)->by('msens:'.($request->user('merchant')?->id ?? $request->ip())));
 
-        // Test Pay-In creates real payment requests: keep it to a handful per minute.
+        // Test Pay-In creates real payment requests, so it is limited per minute.
+        // Staff run many tests while setting up accounts, so they get more room;
+        // hitting the limit goes back to the page with a message, not an error page.
         RateLimiter::for('payin-test', function (Request $request) {
-            $who = $request->is('admin/*')
+            $admin = $request->is('admin/*');
+            $who = $admin
                 ? 'admin:'.($request->user()?->id ?? $request->ip())
                 : 'merchant:'.($request->user('merchant')?->id ?? $request->ip());
+            $perMinute = $admin ? ($request->user()?->isSuperAdmin() ? 60 : 30) : 15;
 
-            return Limit::perMinute(6)->by('ptest:'.$who);
+            return Limit::perMinute($perMinute)->by('ptest:'.$who)->response(function (Request $request, array $headers) use ($admin) {
+                $wait = max(1, (int) ($headers['Retry-After'] ?? 60));
+                $message = $admin
+                    ? "Too many test payments in one minute. Try again in {$wait} seconds."
+                    : "测试太频繁，请 {$wait} 秒后再试 · Too many tests, try again in {$wait} seconds.";
+
+                return $request->expectsJson()
+                    ? response()->json(['error' => ['code' => 'rate_limited', 'message' => $message]], 429, $headers)
+                    : back()->withInput()->with('error', $message);
+            });
         });
 
         RateLimiter::for('admin-login', fn (Request $request) => [
