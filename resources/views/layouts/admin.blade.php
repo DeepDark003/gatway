@@ -9,7 +9,7 @@
     $pageTitle = __(html_entity_decode(trim($__env->yieldContent('title', 'Admin')), ENT_QUOTES));
 @endphp
     <title>{{ $pageTitle }} · {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=32">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=33">
     @include('partials.theme-head')
 </head>
 <body>
@@ -66,7 +66,8 @@
         ]],
         [__('Staff management'), 'users', [
             [route('admin.admins.index'), __('Staff'), 'users', request()->routeIs('admin.admins.*'), $admin->isSuperAdmin(), null],
-            [route('admin.roles.index'), __('Roles & limits'), 'shield', request()->routeIs('admin.roles.*'), $admin->isSuperAdmin(), null],
+            [route('admin.roles.index'), __('Roles & limits'), 'shield', request()->routeIs('admin.roles.*') && ! request()->routeIs('admin.roles.matrix'), $admin->isSuperAdmin(), null],
+            [route('admin.roles.matrix'), __('Permissions overview'), 'check', request()->routeIs('admin.roles.matrix'), $admin->isSuperAdmin(), null],
             [route('admin.staff-activity.index'), __('Staff Activity'), 'activity', request()->routeIs('admin.staff-activity.*'), $admin->isSuperAdmin(), null],
         ]],
     ];

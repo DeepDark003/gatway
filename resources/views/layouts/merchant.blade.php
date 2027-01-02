@@ -8,7 +8,7 @@
     $pageTitle = __(html_entity_decode(trim($__env->yieldContent('title', 'Merchant portal')), ENT_QUOTES));
 @endphp
     <title>{{ $pageTitle }} · {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=32">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=33">
     @include('partials.theme-head')
 </head>
 <body>

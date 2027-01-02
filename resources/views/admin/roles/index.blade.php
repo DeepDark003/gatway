@@ -10,6 +10,7 @@
         </div>
         <div class="actions">
             <a href="{{ route('admin.admins.index') }}" class="btn">{{ __('Staff') }}</a>
+            <a href="{{ route('admin.roles.matrix') }}" class="btn">{{ __('Permissions overview (switches)') }}</a>
             <a href="{{ route('admin.roles.create') }}" class="btn btn--primary"><x-icon name="plus" :size="16" /> {{ __('New role') }}</a>
         </div>
     </div>

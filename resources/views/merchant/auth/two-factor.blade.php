@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ __('Google Authenticator') }} · {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=32">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=33">
     @include('partials.theme-head')
 </head>
 <body>

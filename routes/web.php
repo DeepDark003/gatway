@@ -194,6 +194,10 @@ Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(
             Route::put('admins/{user}', [AdminUserController::class, 'update'])->name('admins.update');
             Route::post('admins/{user}/toggle', [AdminUserController::class, 'toggle'])->name('admins.toggle');
             Route::get('roles', [StaffRoleController::class, 'index'])->name('roles.index');
+            Route::get('roles/matrix', [StaffRoleController::class, 'matrix'])->name('roles.matrix');
+            Route::put('roles/matrix/limits', [StaffRoleController::class, 'saveLimits'])->name('roles.matrix.limits');
+            Route::post('roles/{role}/permissions', [StaffRoleController::class, 'setPermissions'])->name('roles.permissions');
+            Route::post('admins/{user}/follow-role', [StaffRoleController::class, 'followRole'])->name('admins.follow-role');
             Route::get('roles/create', [StaffRoleController::class, 'create'])->name('roles.create');
             Route::post('roles', [StaffRoleController::class, 'store'])->name('roles.store');
             Route::get('roles/{role}/edit', [StaffRoleController::class, 'edit'])->name('roles.edit');
