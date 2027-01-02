@@ -1030,3 +1030,15 @@ a.chip:hover { background: var(--primary-soft, #e6f4ff); color: var(--primary, #
 .matrix-toast { position: fixed; right: 24px; bottom: 24px; z-index: 50; padding: 8px 16px; border-radius: 6px; background: #52c41a; color: #fff; font-size: 13px; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(8px); transition: opacity .15s, transform .15s; pointer-events: none; }
 .matrix-toast.is-on { opacity: 1; transform: none; }
 .matrix-toast.is-bad { background: #ff4d4f; }
+
+/* Public roles page settings (admin/roles/showcase) */
+.showcase-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.showcase-link code { padding: 5px 10px; border-radius: 6px; background: var(--surface-3); font-size: 13px; word-break: break-all; }
+.showcase-row { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 0; }
+.showcase-row .switch { margin-top: 2px; }
+.showcase-row .hint { font-size: 13px; margin-top: 0; }
+.showcase-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.showcase-role { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--border, #f0f0f0); border-radius: 8px; cursor: pointer; }
+.showcase-role:hover { border-color: var(--primary, #1677ff); }
+.showcase-role .switch { flex: none; margin-top: 2px; }
+.showcase-role .hint { display: block; font-size: 12px; margin-top: 2px; }

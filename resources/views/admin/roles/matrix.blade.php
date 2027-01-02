@@ -15,6 +15,7 @@
         </div>
         <div class="actions">
             <a href="{{ route('admin.roles.index') }}" class="btn">{{ __('Roles list') }}</a>
+            <a href="{{ route('admin.proposals.edit') }}" class="btn">{{ __('Public roles page') }}</a>
             <a href="{{ route('admin.roles.create') }}" class="btn btn--primary"><x-icon name="plus" :size="16" /> {{ __('New role') }}</a>
         </div>
     </div>

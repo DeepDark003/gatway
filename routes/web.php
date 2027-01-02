@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SettlementController;
 use App\Http\Controllers\Admin\SmsController;
 use App\Http\Controllers\Admin\StaffActivityController;
+use App\Http\Controllers\Admin\RoleShowcaseController;
 use App\Http\Controllers\Admin\StaffRoleController;
 use App\Http\Controllers\Admin\BalanceAdjustmentController;
 use App\Http\Controllers\Admin\MerchantSecurityController;
@@ -29,11 +30,14 @@ use App\Http\Controllers\Merchant\AuthController as MerchantAuthController;
 use App\Http\Controllers\Merchant\PaymentLinkController as MerchantPaymentLinkController;
 use App\Http\Controllers\Merchant\PortalController;
 use App\Http\Controllers\PaymentLinkController;
+use App\Http\Controllers\ProposalsController;
 use Illuminate\Support\Facades\Route;
 
 // The public front door is the merchant login (signed-in merchants land on their dashboard).
 Route::redirect('/', '/merchant/login');
 Route::get('/docs', DocsController::class)->name('docs');
+// Public roles page (never indexed); the Super Admin switches it on and picks the roles.
+Route::get('/proposals', ProposalsController::class)->middleware('throttle:60,1')->name('proposals');
 
 Route::middleware('throttle:checkout')->group(function () {
     Route::get('/checkout/{key}', [CheckoutController::class, 'show'])->name('checkout.show');
@@ -198,6 +202,9 @@ Route::prefix('admin')->name('admin.')->middleware('panel.locale:admin')->group(
             Route::put('roles/matrix/limits', [StaffRoleController::class, 'saveLimits'])->name('roles.matrix.limits');
             Route::post('roles/{role}/permissions', [StaffRoleController::class, 'setPermissions'])->name('roles.permissions');
             Route::post('admins/{user}/follow-role', [StaffRoleController::class, 'followRole'])->name('admins.follow-role');
+            Route::get('proposals', [RoleShowcaseController::class, 'edit'])->name('proposals.edit');
+            Route::put('proposals', [RoleShowcaseController::class, 'update'])->name('proposals.update');
+            Route::get('proposals/preview', [RoleShowcaseController::class, 'preview'])->name('proposals.preview');
             Route::get('roles/create', [StaffRoleController::class, 'create'])->name('roles.create');
             Route::post('roles', [StaffRoleController::class, 'store'])->name('roles.store');
             Route::get('roles/{role}/edit', [StaffRoleController::class, 'edit'])->name('roles.edit');

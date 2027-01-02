@@ -58,6 +58,13 @@ class Settings
             // their role has none of its own.
             'staff.admin_contact' => '',
 
+            // Public roles page /proposals (App\Support\RoleShowcase): off until
+            // the Super Admin switches it on; "roles" lists what it shows
+            // ("super" and / or role ids).
+            'proposals.enabled' => false,
+            'proposals.roles' => [],
+            'proposals.show_limits' => true,
+
             // Automatic Telegram status reports to linked merchants.
             'telegram.reports_enabled' => false,
             'telegram.reports_every_hours' => 6,
