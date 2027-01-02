@@ -1042,3 +1042,34 @@ a.chip:hover { background: var(--primary-soft, #e6f4ff); color: var(--primary, #
 .showcase-role:hover { border-color: var(--primary, #1677ff); }
 .showcase-role .switch { flex: none; margin-top: 2px; }
 .showcase-role .hint { display: block; font-size: 12px; margin-top: 2px; }
+
+/* Dashboard: transactions by period (today / 7 days / month / year) */
+.periods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.period { padding: 18px 24px 16px; border-left: 1px solid var(--border); min-width: 0; position: relative; }
+.period:first-child { border-left: 0; }
+.period::before { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--period, var(--primary)); }
+.period--today { --period: #1677ff; }
+.period--week { --period: #13c2c2; }
+.period--month { --period: #722ed1; }
+.period--year { --period: #fa8c16; }
+.period-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.period-name { font-weight: 600; color: var(--text); }
+.period-range { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.period-volume { font-size: 24px; line-height: 32px; margin-top: 8px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.period-volume small { font-size: 13px; color: var(--muted); }
+.period-orders { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+.period-orders b, .period-rate b { color: var(--text); font-weight: 600; }
+.period-rate { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.period-rate .progress { flex: 1; margin-top: 0; height: 6px; }
+.period-rate .progress > span { background: var(--period, var(--primary)); }
+.period-fees { color: var(--muted); font-size: 12px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+@media (max-width: 1200px) {
+    .periods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .period:nth-child(3) { border-left: 0; }
+    .period:nth-child(n+3) { border-top: 1px solid var(--border); }
+}
+@media (max-width: 560px) {
+    .periods { grid-template-columns: 1fr; }
+    .period { border-left: 0; }
+    .period + .period { border-top: 1px solid var(--border); }
+}

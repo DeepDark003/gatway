@@ -73,6 +73,7 @@ class DashboardController extends Controller
         $yesterday = $trend[5];
 
         return view('admin.dashboard', [
+            'periods' => $this->periods($payments),
             'trend' => $trend,
             'yesterday' => $yesterday,
             'ranking' => $ranking,
@@ -91,5 +92,51 @@ class DashboardController extends Controller
             'recent' => $payments()->with('merchant')->latest('id')->limit(10)->get(),
             'attention' => $accounts()->where('decode_status', '!=', 'decoded')->latest('id')->limit(5)->get(),
         ]);
+    }
+
+    /**
+     * Today, the last 7 days, this month and this year (Pakistan time), in one
+     * query: orders, paid orders, paid volume, fees and success rate.
+     *
+     * @param  \Closure(): \Illuminate\Database\Eloquent\Builder  $payments
+     * @return array<string, array{label: string, range: string, total: int, paid: int, volume: float, fees: float, rate: float}>
+     */
+    private function periods(\Closure $payments): array
+    {
+        $now = LocalTime::now();
+        $utc = config('app.timezone');
+        $periods = [
+            'today' => [__('Today'), $now->copy()->startOfDay(), $now->translatedFormat('j M')],
+            'week' => [__('Last 7 days'), $now->copy()->subDays(6)->startOfDay(), $now->copy()->subDays(6)->translatedFormat('j M').' – '.$now->translatedFormat('j M')],
+            'month' => [__('This month'), $now->copy()->startOfMonth(), $now->translatedFormat('F Y')],
+            'year' => [__('This year'), $now->copy()->startOfYear(), $now->format('Y')],
+        ];
+
+        $query = $payments()->toBase()->where('created_at', '>=', min(array_column($periods, 1))->copy()->setTimezone($utc));
+        foreach ($periods as $key => [, $from]) {
+            $since = $from->copy()->setTimezone($utc);
+            $query->selectRaw("SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as {$key}_total", [$since])
+                ->selectRaw("SUM(CASE WHEN created_at >= ? AND status = 'paid' THEN 1 ELSE 0 END) as {$key}_paid", [$since])
+                ->selectRaw("SUM(CASE WHEN created_at >= ? AND status = 'paid' THEN amount ELSE 0 END) as {$key}_volume", [$since])
+                ->selectRaw("SUM(CASE WHEN created_at >= ? AND status = 'paid' THEN fee_amount ELSE 0 END) as {$key}_fees", [$since]);
+        }
+        $row = (array) $query->first();
+
+        $out = [];
+        foreach ($periods as $key => [$label, , $range]) {
+            $total = (int) ($row["{$key}_total"] ?? 0);
+            $paid = (int) ($row["{$key}_paid"] ?? 0);
+            $out[$key] = [
+                'label' => $label,
+                'range' => $range,
+                'total' => $total,
+                'paid' => $paid,
+                'volume' => (float) ($row["{$key}_volume"] ?? 0),
+                'fees' => (float) ($row["{$key}_fees"] ?? 0),
+                'rate' => $total ? round($paid / $total * 100, 1) : 0.0,
+            ];
+        }
+
+        return $out;
     }
 }

@@ -78,6 +78,32 @@
         </div>
     </div>
 
+    <div class="card periods-card" style="margin-top: 16px">
+        <div class="card-head">
+            <h3 style="margin:0">{{ __('Transactions by period') }}</h3>
+            <span class="muted">{{ __('Pakistan time · paid volume, orders and success rate') }}</span>
+        </div>
+        <div class="periods">
+            @foreach ($periods as $key => $p)
+                <div class="period period--{{ $key }}" data-period="{{ $key }}">
+                    <div class="period-head">
+                        <span class="period-name">{{ $p['label'] }}</span>
+                        <span class="period-range">{{ $p['range'] }}</span>
+                    </div>
+                    <div class="period-volume" title="PKR {{ number_format($p['volume'], 2) }}"><small>PKR</small> {{ number_format($p['volume'], 2) }}</div>
+                    <div class="period-orders">
+                        <b>{{ number_format($p['paid']) }}</b> / {{ number_format($p['total']) }} {{ __('paid orders') }}
+                    </div>
+                    <div class="period-rate">
+                        <div class="progress"><span style="width: {{ min(100, $p['rate']) }}%"></span></div>
+                        <span>{{ __('Success') }} <b>{{ $p['rate'] }}%</b></span>
+                    </div>
+                    <div class="period-fees">{{ __('Fees') }} PKR {{ number_format($p['fees'], 2) }}</div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
     @if ($stats['active_accounts'] === 0)
         <div class="alert alert--warning" style="margin-top: 16px">
             {{ __('No active payment account. New payment requests will be rejected until you upload an authorized QR and activate it.') }}
