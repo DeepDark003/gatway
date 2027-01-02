@@ -93,6 +93,27 @@ class AccountSourcesTest extends TestCase
         $this->assertStringContainsString('already registered', $second->decode_error);
     }
 
+    public function test_a_deleted_accounts_qr_can_be_added_again(): void
+    {
+        $iban = Iban::make('JCMA0000000001237250');
+        $this->post(route('admin.accounts.store'), ['name' => 'Old', 'method' => 'iban', 'iban' => $iban]);
+        $old = PaymentAccount::query()->where('name', 'Old')->sole();
+        $old->delete(); // deleted the old way: the QR stayed on the deleted row
+
+        // Used to crash with a duplicate key (500); now the wallet is added.
+        $this->post(route('admin.accounts.store'), ['name' => 'New', 'method' => 'iban', 'iban' => $iban])->assertRedirect();
+        $new = PaymentAccount::query()->where('name', 'New')->sole();
+        $this->assertSame(DecodeStatus::Decoded, $new->decode_status);
+        $this->assertNull($old->fresh()->payload_hash);
+        $this->assertTrue($old->fresh()->trashed());
+
+        // Deleting from the panel frees the QR straight away.
+        $this->delete(route('admin.accounts.destroy', $new))->assertRedirect();
+        $this->assertNull(PaymentAccount::withTrashed()->find($new->id)->payload_hash);
+        $this->post(route('admin.accounts.store'), ['name' => 'Third', 'method' => 'iban', 'iban' => $iban])->assertRedirect();
+        $this->assertSame(DecodeStatus::Decoded, PaymentAccount::query()->where('name', 'Third')->sole()->decode_status);
+    }
+
     public function test_pasted_qr_text_is_verified_like_an_image(): void
     {
         $this->post(route('admin.accounts.store'), [

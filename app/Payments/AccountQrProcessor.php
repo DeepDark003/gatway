@@ -100,12 +100,7 @@ class AccountQrProcessor
     {
         $hash = hash('sha256', $payload);
 
-        $duplicate = PaymentAccount::query()
-            ->where('payload_hash', $hash)
-            ->when($account->exists, fn ($query) => $query->whereKeyNot($account->getKey()))
-            ->first();
-
-        if ($duplicate) {
+        if ($duplicate = $this->liveDuplicate($account, $hash)) {
             throw new UnsupportedPayloadException("This QR is already registered on account \"{$duplicate->name}\".");
         }
 
@@ -169,8 +164,7 @@ class AccountQrProcessor
         $payload = $provider->applyEdits($account->payload_template, $changes);
         $hash = hash('sha256', $payload);
 
-        $duplicate = PaymentAccount::query()->where('payload_hash', $hash)->whereKeyNot($account->getKey())->first();
-        if ($duplicate) {
+        if ($duplicate = $this->liveDuplicate($account, $hash)) {
             throw new UnsupportedPayloadException("Account \"{$duplicate->name}\" already uses exactly this QR data.");
         }
 
@@ -188,6 +182,25 @@ class AccountQrProcessor
         ])->save();
 
         return $account;
+    }
+
+    /**
+     * Another account that already holds this QR. A deleted account does not
+     * count: it gives the QR up, so the same wallet can be added again (the
+     * hash is unique in the table, deleted rows included).
+     */
+    private function liveDuplicate(PaymentAccount $account, string $hash): ?PaymentAccount
+    {
+        $holders = PaymentAccount::withTrashed()
+            ->where('payload_hash', $hash)
+            ->when($account->exists, fn ($query) => $query->whereKeyNot($account->getKey()))
+            ->get();
+
+        foreach ($holders->filter->trashed() as $deleted) {
+            $deleted->forceFill(['payload_hash' => null])->saveQuietly();
+        }
+
+        return $holders->reject->trashed()->first();
     }
 
     /**

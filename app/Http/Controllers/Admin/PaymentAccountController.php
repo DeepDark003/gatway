@@ -334,8 +334,9 @@ class PaymentAccountController extends Controller
     public function destroy(PaymentAccount $account): RedirectResponse
     {
         // Soft delete: it leaves routing and the lists, but past payments keep
-        // their link so transaction history stays intact.
-        $account->forceFill(['is_active' => false])->save();
+        // their link so transaction history stays intact. It gives its QR up,
+        // so the same wallet can be added again later.
+        $account->forceFill(['is_active' => false, 'payload_hash' => null])->save();
         $account->delete();
         Audit::log('account.deleted', $account, [], ['name' => $account->name]);
 
