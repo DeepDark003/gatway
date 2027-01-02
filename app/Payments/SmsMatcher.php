@@ -57,10 +57,12 @@ class SmsMatcher
         $threshold = (int) $this->settings->get('verification.sms_threshold', 80);
 
         // The payer number identifies one customer, so when it matches several
-        // same-amount orders we still auto-verify the latest of them. An
-        // amount-only match must be unique, since different customers could
-        // coincidentally share an amount.
-        $resolved = $mode === 'phone' || $unique;
+        // same-amount orders OF THAT ONE NUMBER we still auto-verify the latest
+        // of them. When it matches orders of different numbers (a masked number
+        // whose visible digits fit two customers), it is not known who paid, so
+        // a person decides. An amount-only match must be unique, since different
+        // customers could coincidentally share an amount.
+        $resolved = $unique || ($mode === 'phone' && $this->onePayer($list));
 
         // One bank transfer pays one order: a reference (TID) that already
         // verified a payment never verifies another.
@@ -124,6 +126,12 @@ class SmsMatcher
         ], byAdmin: false);
 
         return true;
+    }
+
+    /** All matched orders were placed with the same checkout number. */
+    private function onePayer(Collection $list): bool
+    {
+        return $list->map(fn (Payment $p) => PhoneMatch::toNational($p->claimed_phone))->unique()->count() === 1;
     }
 
     /**

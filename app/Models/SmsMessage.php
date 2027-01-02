@@ -132,17 +132,22 @@ class SmsMessage extends Model
 
     /**
      * Money direction. Only a "credit" (money received) can verify a payment.
+     *
+     * An SMS can hold words of both kinds ("You have sent Rs 500 … it will be
+     * credited to the receiver"), so the word that comes FIRST decides: that
+     * is what the message is about. When in doubt it is not a credit, so an
+     * outgoing transfer can never mark an order paid.
      */
     public static function direction(string $body): string
     {
-        if (preg_match('/\b(received|credited|credit|deposit(?:ed)?)\b/i', $body)) {
+        $credit = preg_match('/\b(received|credited|credit|deposit(?:ed)?)\b/i', $body, $c, PREG_OFFSET_CAPTURE);
+        $debit = preg_match('/\b(sent|debited|debit|transferred|paid to|withdrawn|purchase)\b/i', $body, $d, PREG_OFFSET_CAPTURE);
+
+        if ($credit && (! $debit || $c[0][1] < $d[0][1])) {
             return 'credit';
         }
-        if (preg_match('/\b(sent|debited|debit|transferred|paid to|withdrawn|purchase)\b/i', $body)) {
-            return 'debit';
-        }
 
-        return 'other';
+        return $debit ? 'debit' : 'other';
     }
 
     public function isCredit(): bool
